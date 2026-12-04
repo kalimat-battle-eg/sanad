@@ -96,3 +96,11 @@ body.sn-focus .tt-full .tt-wheel-side{align-items:center}
 .tt-topbar .tt-back,.tt-topbar .sn-fbtn,.tt-topbar .sn-q{white-space:nowrap;flex:none}
 .tt-topbar .tt-topname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 @media (max-width:520px){.sn-fbtn{font-size:0;padding:6px 10px;gap:0}.sn-fbtn::before{content:"\1F5A5\FE0F";font-size:18px}}
+
+.sn-copyfmt{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:12px 16px;background:linear-gradient(135deg,#14553f,#1f7a5a);color:#fff;font:800 1.05rem/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(20,85,63,.25)}
+.sn-copyfmt:hover{filter:brightness(1.08)}.sn-copyfmt:active{transform:scale(.98)}.sn-copyfmt:focus-visible{outline:3px solid #f5c44e;outline-offset:2px}
+.sn-ptrov{position:absolute;inset:0;z-index:30;touch-action:none;cursor:none;background:rgba(20,85,63,.04);box-shadow:inset 0 0 0 3px rgba(239,68,68,.45)}
+.sn-ptrov canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bd-bar .sn-ptr.sn-on{background:#fee2e2;border-color:#ef4444;color:#7f1d1d}
+.bd-bar.sn-ptr-active .tt-btn.tt-on:not(.sn-ptr){background:#fff;border-color:#cbd5e1;color:inherit}
+.bd-bar .sn-ptrm[hidden]{display:none}
