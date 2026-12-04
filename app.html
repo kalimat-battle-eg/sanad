@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="6-apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="سند">
 <link rel="stylesheet" href="1-app.1fa7793b.css"></head>
-<body><div id="root"></div><script src="2-app.e5a1c001.js"></script>
+<body><div id="root"></div><script src="3-app.e6b2d003.js"></script>
 <script>(function(){if(!('serviceWorker' in navigator))return;var had=!!navigator.serviceWorker.controller,shown=false;
 function lang(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))==='en'?'en':'ar'}catch(e){return 'ar'}}
 function bar(){if(shown||!had)return;shown=true;var en=lang()==='en',d=document.createElement('div');d.id='upd-bar';d.setAttribute('role','status');d.dir=en?'ltr':'rtl';
@@ -17,17 +17,4 @@ var x=document.createElement('button');x.textContent='×';x.setAttribute('aria-l
 var s=document.createElement('span');s.textContent=en?'A new version is ready':'في تحديث جديد';d.appendChild(s);d.appendChild(b);d.appendChild(x);document.body.appendChild(d)}
 navigator.serviceWorker.addEventListener('controllerchange',bar);
 addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(r){var chk=function(){if(navigator.onLine)r.update().catch(function(){})};document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,600000);chk()}).catch(function(){})})})();
-</script><script>(function(){var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(st)return;try{if(localStorage.getItem('sanad.noinst')==='1')return}catch(e){}
-var ev=null,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-function en(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))==='en'}catch(e){return false}}
-function close(k){var d=document.getElementById('inst-bar');if(d)d.remove();if(k){try{localStorage.setItem('sanad.noinst','1')}catch(e){}}}
-function show(msg,btn,fn){if(document.getElementById('inst-bar')||!document.body)return;var d=document.createElement('div');d.id='inst-bar';d.setAttribute('role','status');d.dir=en()?'ltr':'rtl';
-d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9998;background:#14553f;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;font:600 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:94vw';
-var s=document.createElement('span');s.textContent=msg;d.appendChild(s);
-if(btn){var b=document.createElement('button');b.textContent=btn;b.style.cssText='background:#fff;color:#14553f;border:0;border-radius:999px;padding:6px 14px;font:800 14px inherit;font-family:inherit;cursor:pointer;min-height:32px';b.onclick=fn;d.appendChild(b)}
-var x=document.createElement('button');x.textContent='\u00d7';x.setAttribute('aria-label',en()?'Dismiss':'\u0625\u062e\u0641\u0627\u0621');x.style.cssText='background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer;min-width:28px;min-height:32px';x.onclick=function(){close(1)};d.appendChild(x);document.body.appendChild(d)}
-addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;show(en()?'Install Sanad on your device':'\u062b\u0628\u0651\u062a \u0633\u0646\u062f \u0639\u0644\u0649 \u062c\u0647\u0627\u0632\u0643',en()?'Install':'\u062a\u062b\u0628\u064a\u062a',function(){ev.prompt();ev.userChoice.then(function(){close(0)})})});
-addEventListener('appinstalled',function(){close(0)});
-if(ios)addEventListener('load',function(){setTimeout(function(){show(en()?'To install: tap Share, then Add to Home Screen':'\u0644\u0644\u062a\u062b\u0628\u064a\u062a: \u0627\u0636\u063a\u0637 \u0645\u0634\u0627\u0631\u0643\u0629 \u062b\u0645 \u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629','',null)},1500)});
-})();</script>
-</body></html>
+</script></body></html>
