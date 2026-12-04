@@ -1,0 +1,1 @@
+{"price":200,"currency":"EGP","wallet":"01029246951","publicKey":{"key_ops":["verify"],"ext":true,"kty":"EC","x":"rAgpDRjMcH01J_HTmeI3Lgvgb_QMyDeKme9Bm7Bmego","y":"V97i65_nuM0K1fF46KhQ8Rx6QyTDYxAdPRxWvV1-WRw","crv":"P-256"},"api":"https://sanad-api.sanad-j09ttp.workers.dev"}
