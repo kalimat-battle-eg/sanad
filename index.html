@@ -21,18 +21,19 @@ h1{font-size:44px;margin:14px 0 4px;color:#14553f}.sub{font-size:19px;line-heigh
 <h1 id="name"></h1>
 <p class="sub" id="line"></p>
 <div class="feat" id="feat"></div>
-<button class="btn open" id="inst"></button>
+<a class="btn open" id="open" href="app.html"></a>
+<button class="btn inst" id="inst"></button>
 <div class="hint" id="hint"></div>
 </main>
 <script>
-var T={ar:{name:'سند',line:'أدوات المعلم لحصة الزوم: سبورة، ألعاب، مسابقات ومؤقت. بدون تحميل وبدون تسجيل.',feat:['سبورة تفاعلية','ألعاب','مسابقات','يعمل بدون إنترنت'],inst:'تثبيت التطبيق',hAnd:'اضغط زر «تثبيت التطبيق» أعلاه.',hMan:'للتثبيت: افتح قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',hIos:'على الآيفون: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية».',hDone:'سند مثبّت على جهازك. افتحه من الشاشة الرئيسية.'},
-en:{name:'Sanad',line:'Teacher tools for Zoom lessons: whiteboard, games, quizzes and a timer. No download, no sign-up.',feat:['Interactive whiteboard','Games','Quizzes','Works offline'],inst:'Install the app',hAnd:'Tap "Install the app" above.',hMan:'To install: open the browser menu (⋮), then choose "Install app" or "Add to Home Screen".',hIos:'On iPhone: tap the Share button in Safari, then "Add to Home Screen".',hDone:'Sanad is installed. Open it from your home screen.'}};
+var T={ar:{name:'سند',line:'أدوات المعلم لحصة الزوم: سبورة، ألعاب، مسابقات ومؤقت. بدون تحميل وبدون تسجيل.',feat:['سبورة تفاعلية','ألعاب','مسابقات','يعمل بدون إنترنت'],inst:'تثبيت التطبيق',open:'افتح سند',hAnd:'اضغط زر «تثبيت التطبيق» أعلاه.',hMan:'للتثبيت: افتح قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',hIos:'على الآيفون: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية».',hDone:'سند مثبّت على جهازك. افتحه من الشاشة الرئيسية.'},
+en:{name:'Sanad',line:'Teacher tools for Zoom lessons: whiteboard, games, quizzes and a timer. No download, no sign-up.',feat:['Interactive whiteboard','Games','Quizzes','Works offline'],inst:'Install the app',open:'Open Sanad',hAnd:'Tap "Install the app" above.',hMan:'To install: open the browser menu (⋮), then choose "Install app" or "Add to Home Screen".',hIos:'On iPhone: tap the Share button in Safari, then "Add to Home Screen".',hDone:'Sanad is installed. Open it from your home screen.'}};
 var lang='ar',dp=null;
 try{var s=JSON.parse(localStorage.getItem('tt.lang.v1'));if(s==='ar'||s==='en')lang=s;else if(!/^ar/i.test(navigator.language||'ar'))lang='en'}catch(e){}
 var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function $(i){return document.getElementById(i)}
 function render(){var t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
-$('name').textContent=t.name;$('line').textContent=t.line;$('inst').textContent=t.inst;
+$('name').textContent=t.name;$('line').textContent=t.line;$('open').textContent=t.open;$('inst').textContent=t.inst;
 $('feat').innerHTML='';t.feat.forEach(function(f){var x=document.createElement('span');x.textContent=f;$('feat').appendChild(x)});
 $('hint').textContent=standalone?t.hDone:(ios?t.hIos:(dp?t.hAnd:t.hMan));$('inst').classList.toggle('hide',!!standalone);
 $('bar').className=lang==='ar'?'on':'';$('ben').className=lang==='en'?'on':''}
