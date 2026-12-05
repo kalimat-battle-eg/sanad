@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سند | Sanad</title>
+<meta name="theme-color" content="#14553f"><meta name="description" content="سند: أدوات المعلم لحصة الزوم. Sanad: teacher tools for Zoom lessons.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="6-apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;background:linear-gradient(160deg,#0f3d5e,#14553f);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fffdfa;color:#1f2937;border-radius:28px;max-width:520px;width:100%;padding:32px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.lang{display:flex;gap:8px;justify-content:center;margin-bottom:18px}.lang button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 16px;font-size:15px;cursor:pointer}.lang button.on{background:#e0ecff;border-color:#2563eb}
+.logo{width:120px;height:120px;border-radius:28px;box-shadow:0 8px 24px rgba(20,85,63,.35)}
+h1{font-size:44px;margin:14px 0 4px;color:#14553f}.sub{font-size:19px;line-height:1.7;margin:8px 0 22px;color:#374151}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:20px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
+.open{background:#14553f;color:#fff}.inst{background:#f5c44e;color:#3b2a00;margin-top:12px}
+.hint{margin-top:18px;font-size:15px;line-height:1.8;color:#4b5563;background:#f3f4f6;border-radius:14px;padding:12px 14px}
+.feat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 22px}.feat span{background:#ecfdf5;color:#14553f;border-radius:999px;padding:5px 12px;font-size:14px}
+.hide{display:none}
+</style></head><body>
+<main class="card">
+<div class="lang" role="group"><button id="bar" data-l="ar">العربية</button><button id="ben" data-l="en">English</button></div>
+<img class="logo" src="logo.svg" alt="">
+<h1 id="name"></h1>
+<p class="sub" id="line"></p>
+<div class="feat" id="feat"></div>
+<a class="btn open" id="open" href="app.html"></a>
+<button class="btn inst" id="inst"></button>
+<div class="hint" id="hint"></div>
+</main>
+<script>
+var T={ar:{name:'سند',line:'أدوات المعلم لحصة الزوم: سبورة، ألعاب، مسابقات ومؤقت. بدون تحميل وبدون تسجيل.',feat:['سبورة تفاعلية','ألعاب','مسابقات','يعمل بدون إنترنت'],inst:'تثبيت التطبيق',open:'افتح سند',hAnd:'اضغط زر «تثبيت التطبيق» أعلاه.',hMan:'للتثبيت: افتح قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',hIos:'على الآيفون: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية».',hDone:'سند مثبّت على جهازك. افتحه من الشاشة الرئيسية.'},
+en:{name:'Sanad',line:'Teacher tools for Zoom lessons: whiteboard, games, quizzes and a timer. No download, no sign-up.',feat:['Interactive whiteboard','Games','Quizzes','Works offline'],inst:'Install the app',open:'Open Sanad',hAnd:'Tap "Install the app" above.',hMan:'To install: open the browser menu (⋮), then choose "Install app" or "Add to Home Screen".',hIos:'On iPhone: tap the Share button in Safari, then "Add to Home Screen".',hDone:'Sanad is installed. Open it from your home screen.'}};
+var lang='ar',dp=null;
+try{var s=JSON.parse(localStorage.getItem('tt.lang.v1'));if(s==='ar'||s==='en')lang=s;else if(!/^ar/i.test(navigator.language||'ar'))lang='en'}catch(e){}
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function $(i){return document.getElementById(i)}
+function render(){var t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+$('name').textContent=t.name;$('line').textContent=t.line;$('open').textContent=t.open;$('inst').textContent=t.inst;
+$('feat').innerHTML='';t.feat.forEach(function(f){var x=document.createElement('span');x.textContent=f;$('feat').appendChild(x)});
+$('hint').textContent=standalone?t.hDone:(ios?t.hIos:(dp?t.hAnd:t.hMan));$('inst').classList.toggle('hide',!!standalone);
+$('bar').className=lang==='ar'?'on':'';$('ben').className=lang==='en'?'on':''}
+[$('bar'),$('ben')].forEach(function(b){b.onclick=function(){lang=b.getAttribute('data-l');try{localStorage.setItem('tt.lang.v1',JSON.stringify(lang))}catch(e){}render()}});
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;render()});
+addEventListener('appinstalled',function(){dp=null;standalone=true;render()});
+$('inst').onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;render()})}else{$('hint').style.outline='2px solid #14553f'}};
+render();
+(function(){if(!('serviceWorker' in navigator))return;var had=!!navigator.serviceWorker.controller,shown=false;
+function lang(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))==='en'?'en':'ar'}catch(e){return 'ar'}}
+function bar(){if(shown||!had)return;shown=true;var en=lang()==='en',d=document.createElement('div');d.id='upd-bar';d.setAttribute('role','status');d.dir=en?'ltr':'rtl';
+d.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#14553f;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;font:600 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:94vw';
+var b=document.createElement('button');b.textContent=en?'Update':'تحديث';b.style.cssText='background:#fff;color:#14553f;border:0;border-radius:999px;padding:6px 14px;font:800 14px inherit;font-family:inherit;cursor:pointer;min-height:32px';
+b.onclick=function(){location.reload()};
+var x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label',en?'Dismiss':'إخفاء');x.style.cssText='background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer;min-width:28px;min-height:32px';x.onclick=function(){d.remove()};
+var s=document.createElement('span');s.textContent=en?'A new version is ready':'في تحديث جديد';d.appendChild(s);d.appendChild(b);d.appendChild(x);document.body.appendChild(d)}
+navigator.serviceWorker.addEventListener('controllerchange',bar);
+addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(r){var chk=function(){if(navigator.onLine)r.update().catch(function(){})};document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,600000);chk()}).catch(function(){})})})();
+
+</script></body></html>
