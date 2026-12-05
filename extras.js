@@ -1,13 +1,13 @@
 (function(){
 'use strict';
 var AR=(function(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))!=='en'}catch(e){return true}})();
-var X=AR?{lists:'قوائم الطلاب',cards:'بطاقات الوجهين',notes:'ملاحظاتي',back:'▶ كل الأدوات',close:'إغلاق',
+var X=AR?{lists:'قوائم الطلاب',cards:'بطاقات الوجهين',notes:'ملاحظاتي',lockT:'الأداة للمشتركين',lockB:'الأداة دي ضمن أدوات سند للمشتركين. اشتركي مرة واحدة وتفتح كل الأدوات على جهازك.',lockGo:'الاشتراك في سند',lockNo:'إغلاق',back:'▶ كل الأدوات',close:'إغلاق',
  nm:'اسم القائمة (مثال: الصف الثالث)',names:'اكتب الأسماء، كل اسم في سطر',save:'💾 احفظ القائمة',del:'حذف',load:'فتح',saved:'قوائمي المحفوظة',none:'لم تحفظ قوائم بعد.',
  toWheel:'🎡 أرسلها للعجلة',split:'👥 وزّع على فرق',teams:'عدد الفرق',track:'✅ متابعة المشاركة',team:'الفريق',copy:'📋 نسخ',copied:'✅ تم النسخ',saved2:'✅ تم الحفظ',reset0:'تصفير المشاركات',need:'اكتب الأسماء أولًا',
  deck:'اسم المجموعة (مثال: حروف الهجاء)',cardsH:'اكتب كل بطاقة في سطر: الوجه الأمامي | الوجه الخلفي',flip:'اضغط على البطاقة لقلبها',prev:'▶ السابقة',next:'التالية ◀',shuf:'🔀 خلط',edit:'✏️ تعديل',study:'عرض',of:'من',empty:'أضف بطاقة أولًا (سطر: أمامي | خلفي)',
  nph:'اكتب ملاحظاتك هنا. تُحفظ تلقائيًا على جهازك.',vis:'👁️ ظاهرة على الشاشة',hide:'🙈 إخفاء الملاحظات',pop:'🪟 نافذة لوحدها',popok:'اتفتحت في نافذة لوحدها',popblock:'النافذة الجديدة اتقفلت. افتحيها من جديد ووافقي على النوافذ المنبثقة.',honest:'لو شاركتِ نافذة التطبيق بس في زوم، النافذة اللي لوحدها مش هتظهر للطلاب. لو شاركتِ الشاشة كلها، أي حاجة على الشاشة بتظهر — ساعتها اضغطي «إخفاء الملاحظات» فورًا.',
  newc:'🔄 حصة جديدة',newdone:'تم تجهيز حصة جديدة',min1:'باقي دقيقة واحدة',up:'انتهى الوقت',ok:'تمام',s:'ثانية'}
- :{lists:'Student lists',cards:'Flashcards',notes:'My notes',back:'◀ All tools',close:'Close',nm:'List name',names:'Type names, one per line',save:'💾 Save list',del:'Delete',load:'Open',saved:'Saved lists',none:'No saved lists yet.',toWheel:'🎡 Send to wheel',split:'👥 Split into teams',teams:'Teams',track:'✅ Participation',team:'Team',copy:'📋 Copy',copied:'✅ Copied',saved2:'✅ Saved',reset0:'Reset counts',need:'Type names first',deck:'Deck name',cardsH:'One card per line: front | back',flip:'Tap the card to flip',prev:'◀ Prev',next:'Next ▶',shuf:'🔀 Shuffle',edit:'✏️ Edit',study:'Study',of:'of',empty:'Add a card first (front | back)',nph:'Write your notes here. Saved on this device.',vis:'👁️ Showing on screen',hide:'🙈 Hide notes',pop:'🪟 Own window',popok:'Opened in its own window',popblock:'The new window was blocked. Try again and allow pop-ups.',honest:'If you share only the app window in Zoom, the separate window is not shown to students. If you share the whole screen, everything on screen is visible - tap Hide notes right away.',newc:'🔄 New class',newdone:'New class ready',min1:'One minute left',up:'Time is up',ok:'OK',s:'s'};
+ :{lists:'Student lists',cards:'Flashcards',notes:'My notes',lockT:'Subscribers only',lockB:'This tool is part of Sanad for subscribers. Subscribe once and every tool unlocks on your device.',lockGo:'Subscribe to Sanad',lockNo:'Close',back:'◀ All tools',close:'Close',nm:'List name',names:'Type names, one per line',save:'💾 Save list',del:'Delete',load:'Open',saved:'Saved lists',none:'No saved lists yet.',toWheel:'🎡 Send to wheel',split:'👥 Split into teams',teams:'Teams',track:'✅ Participation',team:'Team',copy:'📋 Copy',copied:'✅ Copied',saved2:'✅ Saved',reset0:'Reset counts',need:'Type names first',deck:'Deck name',cardsH:'One card per line: front | back',flip:'Tap the card to flip',prev:'◀ Prev',next:'Next ▶',shuf:'🔀 Shuffle',edit:'✏️ Edit',study:'Study',of:'of',empty:'Add a card first (front | back)',nph:'Write your notes here. Saved on this device.',vis:'👁️ Showing on screen',hide:'🙈 Hide notes',pop:'🪟 Own window',popok:'Opened in its own window',popblock:'The new window was blocked. Try again and allow pop-ups.',honest:'If you share only the app window in Zoom, the separate window is not shown to students. If you share the whole screen, everything on screen is visible - tap Hide notes right away.',newc:'🔄 New class',newdone:'New class ready',min1:'One minute left',up:'Time is up',ok:'OK',s:'s'};
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
 function H(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -117,8 +117,80 @@ function notesPanel(){
 function notesFab(){
   var f=$('.sn-nf');
   if(np){if(f)f.style.display='none';return}
-  if(!f){f=H('button','sn-nf','\u{1F4DD}');f.type='button';f.title=X.notes;f.setAttribute('aria-label',X.notes);f.onclick=notesPanel;document.body.appendChild(f)}
+  if(!f){f=H('button','sn-nf','\u{1F4DD}');f.type='button';f.title=X.notes;f.setAttribute('aria-label',X.notes);f.onclick=gated(notesPanel);document.body.appendChild(f)}
   f.style.display=document.body.classList.contains('sn-focus')?'none':'';
+}
+
+
+/* ---- licence gate for the extras tools ---- */
+var LIC_TTL=60000,licCache=null,licAt=0;
+function b64d(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function licToday(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function licVerify(c){
+  return new Promise(function(res){
+    if(!c||!c.publicKey)return res(true);
+    var raw=null;try{raw=localStorage.getItem('tt.lic.unlock')}catch(e){}
+    var code=null;
+    if(raw){
+      try{var j=JSON.parse(raw);code=(typeof j==='string')?j:(j&&(j.code||j.unlock||j.key))}catch(e){code=raw}
+    }
+    if(!code)return res(false);
+    var p=String(code).replace(/\s+/g,'').replace(/^.*unlock=/,'').split('.');
+    if(!p[0]||!p[1])return res(false);
+    try{
+      crypto.subtle.importKey('jwk',c.publicKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']).then(function(k){
+        return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b64d(p[1]),new TextEncoder().encode(p[0]));
+      }).then(function(ok){
+        if(!ok)return res(false);
+        var exp=NaN;
+        try{exp=parseInt(new TextDecoder().decode(b64d(p[0])).split('.')[0],10)}catch(e){}
+        res(!(exp>20000000)||exp>=licToday());
+      }).catch(function(){res(false)});
+    }catch(e){res(false)}
+  });
+}
+function sanadUnlocked(){
+  if(licCache!==null&&Date.now()-licAt<LIC_TTL)return Promise.resolve(licCache);
+  return new Promise(function(res){
+    var done=function(v){licCache=v;licAt=Date.now();res(v)};
+    try{
+      if(localStorage.getItem('tt.owner.key'))return done(true);
+      var cfg=null;try{cfg=JSON.parse(localStorage.getItem('tt.lic.cfg')||'null')}catch(e){}
+      if(cfg&&cfg.publicKey)return licVerify(cfg).then(done);
+      fetch('license.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(c){
+        if(c&&c.publicKey)return licVerify(c).then(done);
+        done(true);
+      }).catch(function(){done(true)});
+    }catch(e){done(true)}
+  });
+}
+function showPaywall(){
+  var t=$$('.tt-home .tt-tile').filter(function(e){return !e.classList.contains('sn-xt')})[0];
+  if(t){t.click();return true}
+  return false;
+}
+function lockPanel(){
+  if($('.sn-lock'))return;
+  var w=H('div','sn-lock');w.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(15,61,94,.55);display:flex;align-items:center;justify-content:center;padding:18px';
+  var c=H('div','sn-lockcard');c.style.cssText='background:#fffdfa;color:#1f2937;border-radius:20px;max-width:340px;width:100%;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3);font:16px system-ui,sans-serif';
+  var h=H('div','','\u{1F512} '+X.lockT);h.style.cssText='font-weight:800;font-size:19px;color:#14553f;margin-bottom:8px';
+  var p1=H('div','',X.lockB);p1.style.cssText='line-height:1.8;margin-bottom:14px';
+  var b=H('button','sn-b sn-main',X.lockGo);b.type='button';b.style.cssText='width:100%;background:#14553f;color:#fff;border:0;border-radius:12px;padding:12px;font:800 16px system-ui,sans-serif;cursor:pointer';
+  b.onclick=function(){w.remove();if(!showPaywall())location.href='app.html'};
+  var x=H('button','sn-b',X.lockNo);x.type='button';x.style.cssText='width:100%;margin-top:8px;background:#fff;color:#374151;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font:600 15px system-ui,sans-serif;cursor:pointer';
+  x.onclick=function(){w.remove()};
+  c.appendChild(h);c.appendChild(p1);c.appendChild(b);c.appendChild(x);w.appendChild(c);document.body.appendChild(w);
+}
+function gated(fn){
+  return function(ev){
+    var self=this,args=arguments;
+    sanadUnlocked().then(function(ok){
+      if(ok)return fn.apply(self,args);
+      if(!showPaywall())lockPanel();
+    });
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    return false;
+  };
 }
 
 /* ---- 4) timer cues ---- */
@@ -170,7 +242,7 @@ function home(){
   var h=$('.tt-home');if(!h){return}
   if(!h.querySelector('.sn-xt')){
     function tile(ic,nm,fn){var t=H('button','tt-tile sn-xt');t.type='button';var a=H('span','tt-tile-ic',ic);a.setAttribute('aria-hidden','true');t.appendChild(a);t.appendChild(H('span','tt-tile-n',nm));t.onclick=fn;h.appendChild(t)}
-    tile('\u{1F465}',X.lists,openLists);tile('\u{1F0CF}',X.cards,openCards);tile('\u{1F4DD}',X.notes,notesPanel);
+    tile('\u{1F465}',X.lists,gated(openLists));tile('\u{1F0CF}',X.cards,gated(openCards));tile('\u{1F4DD}',X.notes,gated(notesPanel));
   }
   var app=h.parentNode;
   if(app&&!app.querySelector('.sn-newc')){var b=H('button','sn-newc',X.newc);b.type='button';b.onclick=newClass;var anchor=$('.tt-row',app)||$('.tt-modes',app);if(anchor&&anchor.parentNode===app)app.insertBefore(b,anchor.nextSibling);else app.insertBefore(b,h)}
