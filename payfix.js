@@ -3,24 +3,26 @@
    change the price, the wallet, or how a payment is confirmed. */
 (function(){
 'use strict';
-var AR=(function(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))!=='en'}catch(e){return true}})();
-var T=AR?{
-  cp:'\u{1F4CB} \u0627\u0646\u0633\u062E\u064A \u0631\u0642\u0645 \u0641\u0648\u062F\u0627\u0641\u0648\u0646 \u0643\u0627\u0634',
-  cpped:'\u2705 \u0627\u062A\u0646\u0633\u062E',
-  warn:'\u26A0\uFE0F \u0645\u0647\u0645: \u0627\u0643\u062A\u0628\u064A \u0641\u064A \u0627\u0644\u062E\u0627\u0646\u0629 \u062A\u062D\u062A \u0646\u0641\u0633 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0644\u064A \u0647\u062A\u062D\u0648\u0651\u0644\u064A \u0645\u0646\u0647 \u0628\u0627\u0644\u0638\u0628\u0637. \u0644\u0648 \u062D\u0648\u0651\u0644\u062A\u064A \u0645\u0646 \u0631\u0642\u0645 \u062A\u0627\u0646\u064A\u060C \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u0645\u0634 \u0647\u064A\u0641\u062A\u062D.',
-  help:'\u0644\u0648 \u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0648\u0635\u0644 \u0648\u0644\u0633\u0647 \u0645\u0642\u0641\u0648\u0644 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u062A\u064A\u0646: \u062F\u0648\u0633\u064A \u00AB\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062F\u0641\u0639\u00BB \u062A\u0627\u0646\u064A. \u0648\u0644\u0648 \u0628\u0631\u0636\u0647 \u0645\u0642\u0641\u0648\u0644\u060C \u0643\u0644\u0645\u064A\u0646\u064A \u0639\u0644\u0649 \u0646\u0641\u0633 \u0627\u0644\u0631\u0642\u0645.'
-}:{
-  cp:'\u{1F4CB} Copy the number',cpped:'\u2705 Copied',
-  warn:'\u26A0\uFE0F Important: type below the exact number you pay from. A transfer from another number will not unlock.',
-  help:'If your transfer arrived and it is still locked after two minutes, tap Check payment again. If it is still locked, contact me on the same number.'
-};
+function L(){try{return JSON.parse(localStorage.getItem('tt.lang.v1'))==='en'?'en':'ar'}catch(e){return 'ar'}}
+var AR='\u{1F4CB} \u0627\u0646\u0633\u062E\u064A \u0631\u0642\u0645 \u0641\u0648\u062F\u0627\u0641\u0648\u0646 \u0643\u0627\u0634';
+var EN='\u{1F4CB} Copy the Vodafone Cash number';
+function TT(){
+  if(L()==='en')return {cp:EN,cpped:'\u2705 Copied',
+    warn:'\u26A0\uFE0F Important: type below the exact number you pay from. A transfer from another number will not unlock.',
+    help:'If your transfer arrived and it is still locked after two minutes, tap Check payment again. If it is still locked, contact me on the same number.'};
+  return {cp:AR,cpped:'\u2705 \u0627\u062A\u0646\u0633\u062E',
+    warn:'\u26A0\uFE0F \u0645\u0647\u0645: \u0627\u0643\u062A\u0628\u064A \u0641\u064A \u0627\u0644\u062E\u0627\u0646\u0629 \u062A\u062D\u062A \u0646\u0641\u0633 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0644\u064A \u0647\u062A\u062D\u0648\u0651\u0644\u064A \u0645\u0646\u0647 \u0628\u0627\u0644\u0638\u0628\u0637. \u0644\u0648 \u062D\u0648\u0651\u0644\u062A\u064A \u0645\u0646 \u0631\u0642\u0645 \u062A\u0627\u0646\u064A\u060C \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u0645\u0634 \u0647\u064A\u0641\u062A\u062D.',
+    help:'\u0644\u0648 \u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0648\u0635\u0644 \u0648\u0644\u0633\u0647 \u0645\u0642\u0641\u0648\u0644 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u062A\u064A\u0646: \u062F\u0648\u0633\u064A \u00AB\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062F\u0641\u0639\u00BB \u062A\u0627\u0646\u064A. \u0648\u0644\u0648 \u0628\u0631\u0636\u0647 \u0645\u0642\u0641\u0648\u0644\u060C \u0643\u0644\u0645\u064A\u0646\u064A \u0639\u0644\u0649 \u0646\u0641\u0633 \u0627\u0644\u0631\u0642\u0645.'};
+}
 function copyTxt(t,b){
-  function ok(){b.textContent=T.cpped;setTimeout(function(){b.textContent=T.cp},2000)}
+  var T=TT();
+  function ok(){b.textContent=T.cpped;setTimeout(function(){b.textContent=TT().cp},2000)}
   function fb(){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);document.execCommand('copy');a.remove();ok()}catch(e){}}
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,fb);else fb();
 }
 function box(cls,txt,css){var d=document.createElement('div');d.className=cls;d.textContent=txt;d.style.cssText=css;return d}
 function enhance(){
+  var T=TT();
   var card=document.querySelector('.tt-gate-card');if(!card)return;
   var wal=card.querySelector('.tt-gate-wallet');if(!wal)return;
   var num=(wal.textContent||'').replace(/[^0-9]/g,'');if(num.length<8)return;
@@ -39,6 +41,10 @@ function enhance(){
     var h=box('sn-payhelp',T.help,'color:#475569;font:600 14px system-ui,sans-serif;line-height:1.7;text-align:center');
     if(row&&row.parentNode)row.parentNode.insertBefore(h,row.nextSibling);else card.appendChild(h);
   }
+  var cb=card.querySelector('.sn-copywal'),wb=card.querySelector('.sn-paywarn'),hb=card.querySelector('.sn-payhelp');
+  if(cb&&cb.textContent!==T.cp&&cb.textContent!==T.cpped)cb.textContent=T.cp;
+  if(wb&&wb.textContent!==T.warn)wb.textContent=T.warn;
+  if(hb&&hb.textContent!==T.help)hb.textContent=T.help;
   var hs=card.querySelectorAll('.tt-hint');
   for(var i=0;i<hs.length;i++){if(/^build\b/.test((hs[i].textContent||'').trim()))hs[i].style.display='none'}
 }
