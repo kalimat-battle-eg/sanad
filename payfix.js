@@ -48,29 +48,57 @@ function ensureStyle(){
   (document.head||document.documentElement).appendChild(s);
 }
 /* body-level nodes only: never fight React inside the gate card */
-function banner(){
+var waitInserts=[],waitFallback=false;
+function waitNode(){
   var b=document.getElementById('sn-paywait');
-  if(!b){b=document.createElement('div');b.id='sn-paywait';
-    b.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:2147483000;background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:14px;padding:11px 13px;font:700 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12);pointer-events:none';
-    document.body.appendChild(b)}
+  if(!b){
+    b=document.createElement('div');b.id='sn-paywait';
+    b.style.cssText='background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:12px;padding:10px 12px;font:700 15px system-ui,sans-serif;line-height:1.7;text-align:center;margin:10px 0 6px';
+    document.body.appendChild(b);
+  }
   return b;
 }
 function showWait(card){
-  var b=banner(),en=isEn(card),txt=en?WAIT_EN:WAIT_AR;
+  var b=waitNode(),en=isEn(card),txt=en?WAIT_EN:WAIT_AR;
   if(b.textContent!==txt)b.textContent=txt;
-  if(b.style.display==='none')b.style.display='';
+  var now=Date.now();
+  waitInserts=waitInserts.filter(function(t){return now-t<5000});
+  if(waitInserts.length>40)waitFallback=true;
+  if(waitFallback){
+    b.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:2147483000;background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:14px;padding:11px 13px;font:700 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12);pointer-events:none';
+    return;
+  }
+  var h=card.querySelector('h2');
+  var host=h?h.parentNode:card;
+  if(h){
+    if(b.parentNode!==host||b.previousElementSibling!==h){
+      host.insertBefore(b,h.nextSibling);waitInserts.push(now);
+    }
+  }else if(b.parentNode!==card){
+    card.insertBefore(b,card.firstChild);waitInserts.push(now);
+  }
 }
-function hideWait(){var b=document.getElementById('sn-paywait');if(b&&b.style.display!=='none')b.style.display='none'}
+function hideWait(){
+  var b=document.getElementById('sn-paywait');
+  if(b&&b.parentNode)b.parentNode.removeChild(b);
+}
 function renderSub(){
   var exp=storedExpiry(),host=document.getElementById('sn-sub');
-  if(!exp){if(host&&host.parentNode)host.parentNode.removeChild(host);return}
+  if(!exp){
+    if(host&&host.parentNode)host.parentNode.removeChild(host);
+    var r0=document.getElementById('root');
+    if(r0&&r0.style.paddingTop==='26px')r0.style.paddingTop='';
+    return;
+  }
   var en=langIsEn(),txt=en?('Your subscription is active until '+fmtExpiry(exp,en)):('\u0627\u0634\u062A\u0631\u0627\u0643\u0643 \u0633\u0627\u0631\u064A \u062D\u062A\u0649 '+fmtExpiry(exp,en));
-  if(!host){host=document.createElement('div');host.id='sn-sub';
-    host.style.cssText='position:fixed;top:6px;left:10px;right:10px;z-index:2147483000;margin:0 auto;max-width:420px;text-align:center;font:700 13px system-ui,sans-serif;color:#14553f;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:6px 10px;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.08)';
-    document.body.appendChild(host)}
+  if(!host){
+    host=document.createElement('div');host.id='sn-sub';
+    host.style.cssText='position:fixed;top:0;left:0;right:0;height:26px;line-height:26px;z-index:2147483000;text-align:center;font:700 13px system-ui,sans-serif;color:#14553f;background:#dcfce7;border-bottom:1px solid #86efac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;pointer-events:none';
+    document.body.appendChild(host);
+  }
   if(host.textContent!==txt)host.textContent=txt;
-  var hide=inTool();
-  if(host.style.display!==(hide?'none':''))host.style.display=hide?'none':'';
+  var root=document.getElementById('root');
+  if(root&&root.style.paddingTop!=='26px')root.style.paddingTop='26px';
 }
 function receipt(exp){
   var en=langIsEn(),old=document.getElementById('sn-receipt');
