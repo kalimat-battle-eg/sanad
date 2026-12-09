@@ -51,7 +51,7 @@ function ensureStyle(){
 function banner(){
   var b=document.getElementById('sn-paywait');
   if(!b){b=document.createElement('div');b.id='sn-paywait';
-    b.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:99997;background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:14px;padding:11px 13px;font:700 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12);pointer-events:none';
+    b.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:2147483000;background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:14px;padding:11px 13px;font:700 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.12);pointer-events:none';
     document.body.appendChild(b)}
   return b;
 }
@@ -66,7 +66,7 @@ function renderSub(){
   if(!exp){if(host&&host.parentNode)host.parentNode.removeChild(host);return}
   var en=langIsEn(),txt=en?('Your subscription is active until '+fmtExpiry(exp,en)):('\u0627\u0634\u062A\u0631\u0627\u0643\u0643 \u0633\u0627\u0631\u064A \u062D\u062A\u0649 '+fmtExpiry(exp,en));
   if(!host){host=document.createElement('div');host.id='sn-sub';
-    host.style.cssText='position:fixed;top:6px;left:10px;right:10px;z-index:99996;margin:0 auto;max-width:420px;text-align:center;font:700 13px system-ui,sans-serif;color:#14553f;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:6px 10px;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.08)';
+    host.style.cssText='position:fixed;top:6px;left:10px;right:10px;z-index:2147483000;margin:0 auto;max-width:420px;text-align:center;font:700 13px system-ui,sans-serif;color:#14553f;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:6px 10px;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.08)';
     document.body.appendChild(host)}
   if(host.textContent!==txt)host.textContent=txt;
   var hide=inTool();
@@ -77,7 +77,7 @@ function receipt(exp){
   if(old&&old.parentNode)old.parentNode.removeChild(old);
   var d=document.createElement('div');d.id='sn-receipt';
   d.textContent=(en?'Subscription activated \u2705 valid until ':'\u062A\u0645 \u062A\u0641\u0639\u064A\u0644 \u0627\u0634\u062A\u0631\u0627\u0643\u0643 \u2705 \u0633\u0627\u0631\u064A \u062D\u062A\u0649 ')+fmtExpiry(exp,en);
-  d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#14553f;color:#fff;border-radius:14px;padding:12px 14px;font:800 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none';
+  d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:2147483001;background:#14553f;color:#fff;border-radius:14px;padding:12px 14px;font:800 15px system-ui,sans-serif;line-height:1.7;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none';
   document.body.appendChild(d);
   setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},9000);
 }
