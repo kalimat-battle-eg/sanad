@@ -84,6 +84,12 @@ function hideWait(){
 }
 function renderSub(){
   var exp=storedExpiry(),host=document.getElementById('sn-sub');
+  if(exp&&inTool()){
+    if(host&&host.parentNode)host.parentNode.removeChild(host);
+    var rt=document.getElementById('root');
+    if(rt&&rt.style.paddingTop==='26px')rt.style.paddingTop='';
+    return;
+  }
   if(!exp){
     if(host&&host.parentNode)host.parentNode.removeChild(host);
     var r0=document.getElementById('root');
