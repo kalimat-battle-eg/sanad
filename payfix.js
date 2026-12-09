@@ -41,12 +41,6 @@ function inTool(){
     for(var i=0;i<f.length;i++){var e=f[i];if(!e.hidden&&e.getClientRects().length)return true}}catch(e){}
   return false;
 }
-function ensureStyle(){
-  if(document.getElementById('sn-style'))return;
-  var s=document.createElement('style');s.id='sn-style';
-  s.textContent='.tt-gate-card .tt-hintcard{display:none!important}';
-  (document.head||document.documentElement).appendChild(s);
-}
 /* body-level nodes only: never fight React inside the gate card */
 var waitInserts=[],waitFallback=false;
 function waitNode(){
@@ -123,7 +117,6 @@ function copyTxt(t,b){
 }
 function box(cls,txt,css){var d=document.createElement('div');d.className=cls;d.textContent=txt;d.style.cssText=css;return d}
 function enhance(){
-  ensureStyle();
   var card=document.querySelector('.tt-gate-card');
   if(!card){hideWait();return}
   var T=TT(isEn(card));
@@ -143,7 +136,17 @@ function enhance(){
   var row=card.querySelector('.tt-row'),hb=card.querySelector('.sn-payhelp');
   if(row&&!hb){hb=box('sn-payhelp',T.help,'color:#475569;font:600 14px system-ui,sans-serif;line-height:1.7;text-align:center');row.parentNode.insertBefore(hb,row.nextSibling)}
   if(hb&&hb.textContent!==T.help)hb.textContent=T.help;
-  if(card.querySelector('.tt-hintcard'))showWait(card);else hideWait();
+  var cards=card.querySelectorAll('.tt-hintcard'),showMine=false;
+  for(var k=0;k<cards.length;k++){
+    var el=cards[k],tx=(el.textContent||'');
+    var isUnreach=/\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644/.test(tx);
+    var isWait=/\u062c\u0627\u0631\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0648\u0635\u0648\u0644 \u0627\u0644\u062a\u062d\u0648\u064a\u0644|Waiting for your payment to arrive/.test(tx);
+    var isNinety=/\u0644\u0645 \u0646\u062c\u062f \u062a\u062d\u0648\u064a\u0644|We did not find a new transfer/.test(tx);
+    var replace=isUnreach||(isWait&&!isNinety);
+    if(replace){if(el.style.display!=='none')el.style.display='none';showMine=true}
+    else if(el.style.display==='none')el.style.display='';
+  }
+  if(showMine)showWait(card);else hideWait();
   var hs=card.querySelectorAll('.tt-hint');
   for(var i=0;i<hs.length;i++){if(/^build\b/.test((hs[i].textContent||'').trim()))hs[i].style.display='none'}
 }
@@ -162,6 +165,7 @@ function tick(){
   try{enhance();renderSub()}catch(e){}
 }
 try{new MutationObserver(tick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+try{var st0=document.getElementById('sn-style');if(st0&&st0.parentNode)st0.parentNode.removeChild(st0)}catch(e){}
 tick();
 setInterval(function(){try{watchUnlock()}catch(e){}},1000);
 var of=window.fetch,last=0;
