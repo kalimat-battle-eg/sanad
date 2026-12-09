@@ -3,6 +3,8 @@
    change the price, the wallet, or how a payment is confirmed. */
 (function(){
 'use strict';
+var WAIT_AR='\u0628\u0646\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u062A\u062D\u0648\u064A\u0644\u2026 \u0627\u0633\u062A\u0646\u064A \u0634\u0648\u064A\u0629 \u0648\u0633\u064A\u0628\u064A\u0647 \u0645\u0641\u062A\u0648\u062D\u060C \u0647\u064A\u0641\u062A\u062D \u0644\u0648\u062D\u062F\u0647 \u0623\u0648\u0644 \u0645\u0627 \u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u064A\u0648\u0635\u0644.';
+var WAIT_EN='Checking your payment... give it a moment and keep this screen open; it unlocks by itself as soon as the transfer arrives.';
 function isEn(card){
   try{
     var h=card&&card.querySelector('h2'), t=(h&&h.textContent)||'';
@@ -52,6 +54,14 @@ function enhance(){
   if(cb&&cb.textContent!==T.cp&&cb.textContent!==T.cpped)cb.textContent=T.cp;
   if(wb&&wb.textContent!==T.warn)wb.textContent=T.warn;
   if(hb&&hb.textContent!==T.help)hb.textContent=T.help;
+  var en=isEn(card),hc=card.querySelectorAll('.tt-hintcard'),err=null;
+  for(var j=0;j<hc.length;j++){var tx=(hc[j].textContent||'');if(/\u062A\u0639\u0630\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644|temporary error|No internet right now/i.test(tx))err=hc[j]}
+  var w2=card.querySelector('.sn-paywait');
+  if(err){
+    err.style.display='none';
+    if(!w2){var d2=document.createElement('div');d2.className='sn-paywait';d2.textContent=en?WAIT_EN:WAIT_AR;d2.style.cssText='background:#e0f2fe;color:#075985;border-radius:12px;padding:10px 12px;font:700 15px system-ui,sans-serif;line-height:1.7';err.parentNode.insertBefore(d2,err)}
+    else w2.textContent=en?WAIT_EN:WAIT_AR;
+  }else if(w2){w2.parentNode.removeChild(w2)}
   var hs=card.querySelectorAll('.tt-hint');
   for(var i=0;i<hs.length;i++){if(/^build\b/.test((hs[i].textContent||'').trim()))hs[i].style.display='none'}
 }
@@ -59,14 +69,16 @@ var busy=false;
 function tick(){if(busy)return;busy=true;try{enhance()}catch(e){}busy=false}
 try{new MutationObserver(tick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 tick();
-var of=window.fetch;
+var of=window.fetch,last=0;
 if(of){
   window.fetch=function(u,o){
     try{
       var url=typeof u==='string'?u:((u&&u.url)||'');
-      if(url.indexOf('/status')>-1&&o&&o.signal){
-        var c={};for(var k in o){if(k!=='signal')c[k]=o[k]}
-        return of.call(this,u,c);
+      if(url.indexOf('/status')>-1){
+        var now=Date.now();
+        if(now-last<6000)return Promise.resolve(new Response('{"state":"pending"}',{status:200,headers:{'content-type':'application/json'}}));
+        last=now;
+        if(o&&o.signal){var c={};for(var k in o){if(k!=='signal')c[k]=o[k]}return of.call(this,u,c)}
       }
     }catch(e){}
     return of.apply(this,arguments);
