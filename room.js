@@ -25,7 +25,7 @@ var X=AR?{
   errCode:'الكود ده مشغول، بجرب كود تاني…',
   errMedia:'مفيش صلاحية كاميرا أو ميكروفون. اسمحي بالصلاحية من إعدادات المتصفح وجرّبي تاني.',
   errDenied:'المتصفح رفض إذن الكاميرا والميكروفون. لو مطلعتش نافذة سماح، يبقى الإذن مقفول قبل كده.',
-  errDeniedApp:'الإذن مقفول للتطبيق: من إعدادات الموبايل → التطبيقات → سند → الأذونات → الكاميرا والميكروفون → «سماح»، وبعدها اقفلي سند وافتحيه تاني واضغطي «جرّبي تاني».',
+  errDeniedApp:'الإذن مقفول للتطبيق: من إعدادات الموبايل → التطبيقات → سند → الأذونات → الكاميرا والميكروفون → «سماح»، وبعدها اقفلي سند وافتحيه تاني واضغطي «جرّبي تاني». ولو ملقيتيش كاميرا ولا ميكروفون في القايمة دي خالص، يبقى نسخة التطبيق اللي على الجهاز مش بتطلبهم أصلاً: افتحي سند من كروم وثبّتيه من هناك، والغرفة هتشتغل بالكاميرا.',
   errDeniedWeb:'الإذن مقفول للموقع: من علامة القفل 🔒 جنب العنوان → الكاميرا والميكروفون → «سماح»، وبعدها «جرّبي تاني».',
   errNoDev:'مفيش كاميرا أو ميكروفون متاحين على الجهاز ده.',
   errBusy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفلي التطبيق التاني وجرّبي تاني.',
@@ -59,7 +59,7 @@ var X=AR?{
   errCode:'That code is taken, trying another…',
   errMedia:'No camera or microphone permission. Allow it in the browser settings and try again.',
   errDenied:'The browser refused camera and microphone. If no prompt appeared, the permission is already blocked.',
-  errDeniedApp:'The permission is blocked for the app: phone Settings → Apps → Sanad → Permissions → Camera and Microphone → Allow, then close Sanad, open it again and tap Try again.',
+  errDeniedApp:'The permission is blocked for the app: phone Settings → Apps → Sanad → Permissions → Camera and Microphone → Allow, then close Sanad, open it again and tap Try again. If there is no camera or microphone in that list at all, this build of the app never asks for them: open Sanad in Chrome and install it from there, and the room gets the camera.',
   errDeniedWeb:'The permission is blocked for the site: tap the lock by the address, set Camera and Microphone to Allow, then tap Try again.',
   errNoDev:'This device has no camera or microphone.',
   errBusy:'The camera or microphone is busy in another app. Close it and try again.',
@@ -173,32 +173,17 @@ function peerIdFor(code){return 'sanad-room-'+code}
 var room=null; /* {code,peer,stream,disp,students:{},dur,endAt,screen:false,muted:false,camOff:false} */
 var dock=null,setupEl=null;
 
-function isWebview(){var ua=navigator.userAgent||'';return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|; wv\)|Twitter/i.test(ua)}
 function isStandalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
-function browserName(){
-  var ua=navigator.userAgent||'';
-  if(/SamsungBrowser/i.test(ua))return 'Samsung Internet';
-  if(/Opera Mini|Opera Mobi|OPR\//i.test(ua))return 'Opera';
-  if(/UCBrowser/i.test(ua))return 'UC Browser';
-  if(/FxiOS|Firefox/i.test(ua))return 'Firefox';
-  if(/EdgiOS|EdgA|Edg\//i.test(ua))return 'Edge';
-  if(/CriOS/i.test(ua))return 'Chrome iOS';
-  if(/Chrome/i.test(ua))return 'Chrome';
-  if(/Safari/i.test(ua))return 'Safari';
-  return 'browser';
-}
 function stopStream(st){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}}
-/* the message comes from the real error first; the user agent is only an extra hint */
+/* the message comes from the real error only; nothing is inferred from the user agent */
 function mediaMsg(e){
   var n=(e&&(e.name||''))+'';
-  var base;
-  if(n==='NotFoundError'||n==='DevicesNotFoundError')base=X.errNoDev;
-  else if(n==='NotReadableError'||n==='TrackStartError')base=X.errBusy;
-  else if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    base=X.errDenied+' '+(isStandalone()?X.errDeniedApp:X.errDeniedWeb);
-    if(isWebview())base+=' '+X.errWebviewHint;
-  } else base=X.errOther;
-  return base;
+  if(n==='NotFoundError'||n==='DevicesNotFoundError')return X.errNoDev;
+  if(n==='NotReadableError'||n==='TrackStartError')return X.errBusy;
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    return X.errDenied+' '+(isStandalone()?X.errDeniedApp:X.errDeniedWeb);
+  }
+  return X.errOther;
 }
 /* shown in place of the setup form when the camera/mic could not start */
 function mediaError(body,e,go){
@@ -211,14 +196,8 @@ function mediaError(body,e,go){
   var r=H('button','sn-b sn-main',X.retry);r.type='button';
   r.onclick=function(){w.remove();if(go)go.click()};
   row.appendChild(r);
-  if(isWebview()){
-    var c=H('button','sn-b',X.copyApp);c.type='button';
-    c.onclick=function(){var u=BASE_URL+'app.html';
-      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(function(){toast(X.copied)},function(){toast(u)});else toast(u)};
-    row.appendChild(c);
-  }
   w.appendChild(row);
-  var d=H('div','',X.diag+((e&&e.name)||'—')+' · '+(isStandalone()?'app':'browser')+' · '+browserName());
+  var d=H('div','',X.diag+((e&&e.name)||'—')+' · '+(isStandalone()?'app':'browser'));
   d.style.cssText='font-size:12px;opacity:.75;margin-top:8px';
   w.appendChild(d);
   body.appendChild(w);
