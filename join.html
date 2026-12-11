@@ -63,8 +63,8 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
 (function(){
 'use strict';
 var AR=/^ar/i.test(navigator.language||'ar');
-var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
- :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
+var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webviewHint:'ولو فاتح الرابط من واتساب أو فيسبوك، افتحه من كروم أو سفاري.',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
+ :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webviewHint:'If you opened this from WhatsApp or Facebook, open it in Chrome or Safari.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
 function $(i){return document.getElementById(i)}
 var code=(function(){var m=/[?&]r=([A-Za-z0-9]+)/.exec(location.search);return m?m[1].toUpperCase():''})();
 var peer=null,call=null,stream=null,muted=false,camOff=false,dead=false;
@@ -98,11 +98,25 @@ function gum(){
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
     video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24},facingMode:'user'}});
 }
+function browserName(){
+  var ua=navigator.userAgent||'';
+  if(/SamsungBrowser/i.test(ua))return 'Samsung Internet';
+  if(/Opera Mini|Opera Mobi|OPR\//i.test(ua))return 'Opera';
+  if(/UCBrowser/i.test(ua))return 'UC Browser';
+  if(/FxiOS|Firefox/i.test(ua))return 'Firefox';
+  if(/EdgiOS|EdgA|Edg\//i.test(ua))return 'Edge';
+  if(/CriOS/i.test(ua))return 'Chrome iOS';
+  if(/Chrome/i.test(ua))return 'Chrome';
+  if(/Safari/i.test(ua))return 'Safari';
+  return 'browser';
+}
 function mediaMsg(e){
   var n=(e&&(e.name||''))+'';
-  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError')return isWebview()?T.webview:T.denied;
   if(n==='NotFoundError'||n==='DevicesNotFoundError')return T.nodev;
   if(n==='NotReadableError'||n==='TrackStartError')return T.busy;
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    return T.denied+(isWebview()?' '+T.webviewHint:'');
+  }
   return T.other;
 }
 function failMedia(e){
@@ -111,7 +125,7 @@ function failMedia(e){
   $('retry').classList.remove('hide');$('go').classList.add('hide');
   var h=document.getElementById('sn-diag');
   if(!h){h=document.createElement('div');h.id='sn-diag';h.style.cssText='font-size:12px;color:#6b7280;margin-top:8px';document.getElementById('card').appendChild(h)}
-  h.textContent=T.diag+((e&&e.name)||'—');
+  h.textContent=T.diag+((e&&e.name)||'—')+' · '+browserName();
 }
 function join(){
   /* getUserMedia runs inside the tap: phones only show the prompt during the gesture */
