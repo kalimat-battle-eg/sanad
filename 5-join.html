@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حصة على سند | Sanad lesson</title>
+<meta name="theme-color" content="#14553f">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="6-apple-touch-icon.png">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;background:linear-gradient(160deg,#0f3d5e,#14553f);color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;min-height:100dvh}
+.card{background:#fffdfa;color:#1f2937;border-radius:24px;max-width:460px;width:100%;padding:24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.32)}
+.logo{width:78px;height:78px;border-radius:20px}
+h1{font-size:26px;margin:10px 0 4px;color:#14553f}
+.sub{font-size:16px;line-height:1.7;color:#374151;margin:6px 0 16px}
+.in{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font:16px inherit;font-family:inherit;margin-bottom:10px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:800 18px system-ui,sans-serif;cursor:pointer;font-family:inherit;background:#14553f;color:#fff}
+.btn2{background:#fff;color:#374151;border:1px solid #cbd5e1;margin-top:8px;font-weight:600;font-size:15px;padding:11px}
+.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.7;margin:10px 0;text-align:center}
+.hint{font-size:14px;color:#4b5563;line-height:1.8;margin-top:12px}
+.hide{display:none!important}
+/* in-call */
+#call{position:fixed;inset:0;background:#0b1220;display:none;flex-direction:column}
+#call.on{display:flex}
+#stage{flex:1;position:relative;min-height:0}
+#far{width:100%;height:100%;object-fit:contain;background:#0b1220}
+#near{position:absolute;bottom:10px;left:10px;width:104px;height:78px;object-fit:cover;border-radius:12px;border:2px solid #ffffff66;background:#000;transform:scaleX(-1)}
+#bar{display:flex;gap:8px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#0f172a;flex-wrap:wrap}
+.cb{background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:10px 14px;font-size:16px;min-width:52px;min-height:44px;cursor:pointer}
+.cb.off{opacity:.45}
+.cb.end{background:#b91c1c;border-color:#ef4444}
+#stat{position:absolute;top:10px;right:10px;left:10px;text-align:center;font-size:14px;color:#e5e7eb;text-shadow:0 1px 3px #000;pointer-events:none}
+</style></head>
+<body>
+<main class="card" id="card">
+  <img class="logo" src="logo.svg" alt="">
+  <h1 id="t1">حصة على سند</h1>
+  <p class="sub" id="t2">اكتب اسمك واضغط «دخول الحصة».</p>
+  <div id="err" class="err hide"></div>
+  <input class="in" id="name" maxlength="24" placeholder="اسمك" autocomplete="name">
+  <button class="btn" id="go">دخول الحصة</button>
+  <button class="btn btn2 hide" id="retry">جرّب تاني</button>
+  <p class="hint" id="t3">هيطلب منك المتصفح السماح بالكاميرا والميكروفون. لازم توافق عشان تسمع المعلمة وتتكلم.</p>
+</main>
+
+<div id="call">
+  <div id="stage">
+    <div id="stat"></div>
+    <video id="far" autoplay playsinline></video>
+    <video id="near" autoplay muted playsinline></video>
+  </div>
+  <div id="bar">
+    <button class="cb" id="m" title="ميكروفون" aria-label="ميكروفون">🎤</button>
+    <button class="cb" id="c" title="كاميرا" aria-label="كاميرا">📷</button>
+    <button class="cb" id="f" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
+    <button class="cb end" id="x" title="خروج" aria-label="خروج">⏹️</button>
+  </div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+(function(){
+'use strict';
+var AR=/^ar/i.test(navigator.language||'ar');
+var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني'}
+ :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again'};
+function $(i){return document.getElementById(i)}
+var code=(function(){var m=/[?&]r=([A-Za-z0-9]+)/.exec(location.search);return m?m[1].toUpperCase():''})();
+var peer=null,call=null,stream=null,muted=false,camOff=false,dead=false;
+function say(t){var e=$('err');if(!t){e.classList.add('hide');e.textContent='';return}e.textContent=t;e.classList.remove('hide')}
+function status(t){$('stat').textContent=t||''}
+if(!code){say(T.off);$('go').disabled=true}
+$('name').placeholder=T.name;
+function stopAll(){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+  try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
+function fail(msg){dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');say(msg);$('retry').classList.remove('hide');$('go').classList.add('hide')}
+function ice(opts){return {debug:0,config:{iceServers:opts,sdpSemantics:'unified-plan'}}}
+function servers(){
+  var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+  try{var e=JSON.parse(localStorage.getItem('sn.room.ice')||'null');if(e&&e.length)s=s.concat(e)}catch(e){}
+  return s;
+}
+function join(){
+  dead=false;say('');$('retry').classList.add('hide');$('go').disabled=true;
+  status(T.wait);$('card').classList.add('hide');$('call').classList.add('on');
+  var nm=($('name').value||'').trim();
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+    video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24},facingMode:'user'}})
+  .then(function(s){
+    stream=s;$('near').srcObject=s;try{$('near').play().catch(function(){})}catch(e){}
+    peer=new Peer(undefined,ice(servers()));
+    peer.on('open',function(){
+      if(dead)return;
+      call=peer.call('sanad-room-'+code,stream,{metadata:{name:nm||T.name}});
+      if(!call){fail(T.fail);return}
+      call.on('stream',function(rs){
+        var f=$('far');
+        if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
+        status(T.live);
+      });
+      call.on('close',function(){if(!dead)fail(T.gone)});
+      call.on('error',function(){if(!dead)fail(T.fail)});
+      var pc=call.peerConnection;
+      if(pc){
+        var t0=Date.now();
+        var iv=setInterval(function(){
+          if(dead){clearInterval(iv);return}
+          var st=pc.iceConnectionState;
+          if(st==='connected'||st==='completed'){clearInterval(iv);status(T.live);return}
+          if(st==='failed'){clearInterval(iv);fail(T.fail);return}
+          if(Date.now()-t0>30000){clearInterval(iv);if(st!=='connected'&&st!=='completed')fail(T.fail)}
+        },1200);
+      }
+    });
+    peer.on('error',function(err){
+      var ty=err&&err.type;
+      if(ty==='peer-unavailable')return fail(T.none);
+      if(ty==='network'||ty==='server-error'||ty==='socket-error')return fail(T.net);
+      fail(T.fail);
+    });
+  }).catch(function(e){
+    fail(T.denied);
+  });
+}
+$('go').onclick=join;
+$('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
+$('m').onclick=function(){if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(function(t){t.enabled=!muted});this.classList.toggle('off',muted);this.textContent=muted?'🔇':'🎤'};
+$('c').onclick=function(){if(!stream)return;camOff=!camOff;stream.getVideoTracks().forEach(function(t){t.enabled=!camOff});this.classList.toggle('off',camOff);this.textContent=camOff?'🚫':'📷'};
+$('f').onclick=function(){var s=$('stage');if(document.fullscreenElement){document.exitFullscreen().catch(function(){})}else if(s.requestFullscreen)s.requestFullscreen().catch(function(){})};
+$('x').onclick=function(){dead=true;stopAll();$('call').classList.remove('on');$('card').classList.remove('hide');say(T.gone);$('retry').classList.remove('hide');$('go').classList.add('hide')};
+addEventListener('beforeunload',stopAll);
+})();
+</script>
+</body></html>
