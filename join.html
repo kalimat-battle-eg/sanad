@@ -90,7 +90,6 @@ function loadIce(){
     if(cfg.url)return fetch(cfg.url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(a){if(a&&a.length)iceExtra=a}).catch(function(){});
   }).catch(function(){});
 }
-function isWebview(){var ua=navigator.userAgent||'';return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|; wv\)|Twitter/i.test(ua)}
 function gum(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     var e=new Error('no mediaDevices');e.name='SecurityError';return Promise.reject(e);
@@ -98,24 +97,12 @@ function gum(){
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
     video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24},facingMode:'user'}});
 }
-function browserName(){
-  var ua=navigator.userAgent||'';
-  if(/SamsungBrowser/i.test(ua))return 'Samsung Internet';
-  if(/Opera Mini|Opera Mobi|OPR\//i.test(ua))return 'Opera';
-  if(/UCBrowser/i.test(ua))return 'UC Browser';
-  if(/FxiOS|Firefox/i.test(ua))return 'Firefox';
-  if(/EdgiOS|EdgA|Edg\//i.test(ua))return 'Edge';
-  if(/CriOS/i.test(ua))return 'Chrome iOS';
-  if(/Chrome/i.test(ua))return 'Chrome';
-  if(/Safari/i.test(ua))return 'Safari';
-  return 'browser';
-}
 function mediaMsg(e){
   var n=(e&&(e.name||''))+'';
   if(n==='NotFoundError'||n==='DevicesNotFoundError')return T.nodev;
   if(n==='NotReadableError'||n==='TrackStartError')return T.busy;
   if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    return T.denied+(isWebview()?' '+T.webviewHint:'');
+    return T.denied;
   }
   return T.other;
 }
@@ -125,7 +112,7 @@ function failMedia(e){
   $('retry').classList.remove('hide');$('go').classList.add('hide');
   var h=document.getElementById('sn-diag');
   if(!h){h=document.createElement('div');h.id='sn-diag';h.style.cssText='font-size:12px;color:#6b7280;margin-top:8px';document.getElementById('card').appendChild(h)}
-  h.textContent=T.diag+((e&&e.name)||'—')+' · '+browserName();
+  h.textContent=T.diag+((e&&e.name)||'—');
 }
 function join(){
   /* getUserMedia runs inside the tap: phones only show the prompt during the gesture */
