@@ -24,7 +24,9 @@ var X=AR?{
   errSrv:'مش قادرة أوصل بسيرفر الغرفة. جرّبي تاني بعد شوية.',
   errCode:'الكود ده مشغول، بجرب كود تاني…',
   errMedia:'مفيش صلاحية كاميرا أو ميكروفون. اسمحي بالصلاحية من إعدادات المتصفح وجرّبي تاني.',
-  errDenied:'المتصفح رفض إذن الكاميرا والميكروفون. لو مطلعتش نافذة سماح، يبقى الإذن مقفول للموقع ده من قبل: من علامة القفل 🔒 جنب العنوان → الكاميرا والميكروفون → «سماح»، وبعدها «جرّبي تاني».',
+  errDenied:'المتصفح رفض إذن الكاميرا والميكروفون. لو مطلعتش نافذة سماح، يبقى الإذن مقفول قبل كده.',
+  errDeniedApp:'الإذن مقفول للتطبيق: من إعدادات الموبايل → التطبيقات → سند → الأذونات → الكاميرا والميكروفون → «سماح»، وبعدها اقفلي سند وافتحيه تاني واضغطي «جرّبي تاني».',
+  errDeniedWeb:'الإذن مقفول للموقع: من علامة القفل 🔒 جنب العنوان → الكاميرا والميكروفون → «سماح»، وبعدها «جرّبي تاني».',
   errNoDev:'مفيش كاميرا أو ميكروفون متاحين على الجهاز ده.',
   errBusy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفلي التطبيق التاني وجرّبي تاني.',
   errWebview:'إنتي فاتحة سند جوه تطبيق تاني (فيسبوك أو واتساب أو انستجرام) وده بيمنع الكاميرا. افتحي الرابط في كروم أو سفاري.',
@@ -55,7 +57,9 @@ var X=AR?{
   errSrv:'Cannot reach the room server. Try again in a moment.',
   errCode:'That code is taken, trying another…',
   errMedia:'No camera or microphone permission. Allow it in the browser settings and try again.',
-  errDenied:'The browser refused camera and microphone. If no prompt appeared, the permission is already blocked for this site: tap the lock 🔒 by the address, set Camera and Microphone to Allow, then tap Try again.',
+  errDenied:'The browser refused camera and microphone. If no prompt appeared, the permission is already blocked.',
+  errDeniedApp:'The permission is blocked for the app: phone Settings → Apps → Sanad → Permissions → Camera and Microphone → Allow, then close Sanad, open it again and tap Try again.',
+  errDeniedWeb:'The permission is blocked for the site: tap the lock by the address, set Camera and Microphone to Allow, then tap Try again.',
   errNoDev:'This device has no camera or microphone.',
   errBusy:'The camera or microphone is busy in another app. Close it and try again.',
   errWebview:'You opened Sanad inside another app (Facebook, WhatsApp, Instagram) and that blocks the camera. Open the link in Chrome or Safari.',
@@ -172,7 +176,11 @@ function stopStream(st){try{st.getTracks().forEach(function(t){t.stop()})}catch(
 /* turn a getUserMedia failure into the one message that helps her */
 function mediaMsg(e){
   var n=(e&&(e.name||''))+'';
-  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError')return isWebview()?X.errWebview:X.errDenied;
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError'){
+    if(isWebview())return X.errWebview;
+    var standalone=false;try{standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
+    return X.errDenied+' '+(standalone?X.errDeniedApp:X.errDeniedWeb);
+  }
   if(n==='NotFoundError'||n==='DevicesNotFoundError')return X.errNoDev;
   if(n==='NotReadableError'||n==='TrackStartError')return X.errBusy;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return isWebview()?X.errWebview:X.errDenied;
