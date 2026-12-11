@@ -24,6 +24,14 @@ var X=AR?{
   errSrv:'مش قادرة أوصل بسيرفر الغرفة. جرّبي تاني بعد شوية.',
   errCode:'الكود ده مشغول، بجرب كود تاني…',
   errMedia:'مفيش صلاحية كاميرا أو ميكروفون. اسمحي بالصلاحية من إعدادات المتصفح وجرّبي تاني.',
+  errDenied:'المتصفح رفض إذن الكاميرا والميكروفون. لو مطلعتش نافذة سماح، يبقى الإذن مقفول للموقع ده من قبل: من علامة القفل 🔒 جنب العنوان → الكاميرا والميكروفون → «سماح»، وبعدها «جرّبي تاني».',
+  errNoDev:'مفيش كاميرا أو ميكروفون متاحين على الجهاز ده.',
+  errBusy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفلي التطبيق التاني وجرّبي تاني.',
+  errWebview:'إنتي فاتحة سند جوه تطبيق تاني (فيسبوك أو واتساب أو انستجرام) وده بيمنع الكاميرا. افتحي الرابط في كروم أو سفاري.',
+  errOther:'حصلت مشكلة في تشغيل الكاميرا.',
+  retry:'🔄 جرّبي تاني',
+  copyApp:'📋 انسخي رابط سند',
+  diag:'نوع الخطأ: ',
   errNoPeer:'المتصفح ده مش حامل مكتبة الاتصال. حدّثي الصفحة.',
   tip:'نصيحة: شاركي نافذة سند نفسها في «مشاركة الشاشة» عشان الطالب يشوف السبورة والألعاب.',
   phones:'استخدمي سماعة أو هيدفون أثناء الحصة، عشان صوتك ما يرجعش للطالب تاني.',
@@ -47,6 +55,14 @@ var X=AR?{
   errSrv:'Cannot reach the room server. Try again in a moment.',
   errCode:'That code is taken, trying another…',
   errMedia:'No camera or microphone permission. Allow it in the browser settings and try again.',
+  errDenied:'The browser refused camera and microphone. If no prompt appeared, the permission is already blocked for this site: tap the lock 🔒 by the address, set Camera and Microphone to Allow, then tap Try again.',
+  errNoDev:'This device has no camera or microphone.',
+  errBusy:'The camera or microphone is busy in another app. Close it and try again.',
+  errWebview:'You opened Sanad inside another app (Facebook, WhatsApp, Instagram) and that blocks the camera. Open the link in Chrome or Safari.',
+  errOther:'The camera could not start.',
+  retry:'🔄 Try again',
+  copyApp:'📋 Copy the Sanad link',
+  diag:'Error type: ',
   errNoPeer:'The connection library did not load. Reload the page.',
   tip:'Tip: in Share screen pick the Sanad window itself, so the student sees the whiteboard and games.',
   phones:'Use headphones during the lesson so your own voice does not come back through the student.',
@@ -121,10 +137,21 @@ function lockPanel(){
 var CODE_ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 var MAX_STUDENTS=6;
 var BASE_URL=(function(){var p=location.pathname.replace(/[^\/]*$/,'');return location.origin+p})();
+var iceExtra=[];
 function iceServers(){
   var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+  if(iceExtra.length)s=s.concat(iceExtra);
   try{var extra=JSON.parse(localStorage.getItem('sn.room.ice')||'null');if(extra&&extra.length)s=s.concat(extra)}catch(e){}
   return s;
+}
+/* relay servers come from turn.json next to the app, so they reach every teacher
+   without any setting on her device. Missing or broken file = direct connection only. */
+function loadIce(){
+  return fetch('turn.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(cfg){
+    if(!cfg)return;
+    if(cfg.iceServers&&cfg.iceServers.length){iceExtra=cfg.iceServers;return}
+    if(cfg.url)return fetch(cfg.url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(a){if(a&&a.length)iceExtra=a}).catch(function(){});
+  }).catch(function(){});
 }
 function peerOpts(){
   return {debug:0, config:{iceServers:iceServers(), sdpSemantics:'unified-plan', bundlePolicy:'max-bundle'}};
@@ -139,6 +166,40 @@ function peerIdFor(code){return 'sanad-room-'+code}
 /* ---- state ---- */
 var room=null; /* {code,peer,stream,disp,students:{},dur,endAt,screen:false,muted:false,camOff:false} */
 var dock=null,setupEl=null;
+
+function isWebview(){var ua=navigator.userAgent||'';return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|; wv\)|Twitter/i.test(ua)}
+function stopStream(st){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+/* turn a getUserMedia failure into the one message that helps her */
+function mediaMsg(e){
+  var n=(e&&(e.name||''))+'';
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError')return isWebview()?X.errWebview:X.errDenied;
+  if(n==='NotFoundError'||n==='DevicesNotFoundError')return X.errNoDev;
+  if(n==='NotReadableError'||n==='TrackStartError')return X.errBusy;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return isWebview()?X.errWebview:X.errDenied;
+  return X.errOther;
+}
+/* shown in place of the setup form when the camera/mic could not start */
+function mediaError(body,e,go){
+  if(go){go.disabled=false;go.textContent=X.open}
+  var old=$('.sn-room-err',body);if(old)old.remove();
+  var w=H('div','sn-room-err');
+  w.style.cssText='background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:14px;margin-top:12px;font:15px system-ui,sans-serif;line-height:1.8';
+  w.appendChild(H('div','',mediaMsg(e)));
+  var row=H('div','');row.style.cssText='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
+  var r=H('button','sn-b sn-main',X.retry);r.type='button';
+  r.onclick=function(){w.remove();if(go)go.click()};
+  row.appendChild(r);
+  if(isWebview()){
+    var c=H('button','sn-b',X.copyApp);c.type='button';
+    c.onclick=function(){var u=BASE_URL+'app.html';
+      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(function(){toast(X.copied)},function(){toast(u)});else toast(u)};
+    row.appendChild(c);
+  }
+  w.appendChild(row);
+  var d=H('div','',X.diag+((e&&e.name)||'—'));d.style.cssText='font-size:12px;opacity:.75;margin-top:8px';
+  w.appendChild(d);
+  body.appendChild(w);
+}
 
 /* ---- setup screen ---- */
 function openSetup(){
@@ -160,12 +221,16 @@ function openSetup(){
   var go=H('button','sn-b sn-main',X.open);go.type='button';go.style.cssText='margin-top:14px';
   var out=H('div','');body.appendChild(go);body.appendChild(out);
   go.onclick=function(){
+    /* the camera/mic call happens inside the tap itself: on phones the prompt only
+       shows when getUserMedia runs during the gesture. Never pre-check and skip it. */
+    var mediaP=getMedia();
+    mediaP.catch(function(e){mediaError(body,e,go)});
     go.disabled=true;go.textContent=X.opening;
     sanadUnlocked().then(function(ok){
-      if(!ok){go.disabled=false;go.textContent=X.open;if(!showPaywall())lockPanel();return}
-      if(!window.Peer){go.disabled=false;go.textContent=X.open;toast(X.errNoPeer);return}
-      if(!navigator.onLine){go.disabled=false;go.textContent=X.open;toast(X.errNet);return}
-      startRoom(chosen,body,go);
+      if(!ok){mediaP.then(stopStream,function(){});go.disabled=false;go.textContent=X.open;if(!showPaywall())lockPanel();return}
+      if(!window.Peer){mediaP.then(stopStream,function(){});go.disabled=false;go.textContent=X.open;toast(X.errNoPeer);return}
+      if(!navigator.onLine){mediaP.then(stopStream,function(){});go.disabled=false;go.textContent=X.open;toast(X.errNet);return}
+      return loadIce().then(function(){return mediaP}).then(function(stream){startRoom(chosen,body,go,stream)}).catch(function(e){mediaError(body,e,go)});
     });
   };
 }
@@ -173,8 +238,8 @@ function closeSetup(){if(setupEl){setupEl.remove();setupEl=null}}
 
 /* ---- create the room ---- */
 var roomTries=0;
-function startRoom(dur,body,go){
-  getMedia().then(function(stream){
+function startRoom(dur,body,go,stream){
+  (function(){
     var code=makeCode();
     var peer=new window.Peer(peerIdFor(code),peerOpts());
     room={code:code,peer:peer,stream:stream,students:{},dur:dur,startedAt:Date.now(),screen:false,muted:false,camOff:false};
@@ -191,16 +256,15 @@ function startRoom(dur,body,go){
       var t=err&&err.type;
       if(t==='unavailable-id'){
         try{peer.destroy()}catch(e){}
-        try{stream.getTracks().forEach(function(x){x.stop()})}catch(e){}
         room=null;
         roomTries++;if(roomTries>4){toast(X.errSrv);return}
-        startRoom(dur,body,go);return;
+        startRoom(dur,body,go,stream);return;
       }
       if(t==='peer-unavailable')return;
       toast(t==='network'||t==='server-error'||t==='socket-error'?X.errSrv:('⚠️ '+(err&&err.message||t)));
     });
     peer.on('disconnected',function(){try{peer.reconnect()}catch(e){}});
-  }).catch(function(){go.disabled=false;go.textContent=X.open;toast(X.errMedia)});
+  })();
 }
 function getMedia(){
   var want={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
