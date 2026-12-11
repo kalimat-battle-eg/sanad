@@ -30,6 +30,21 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
 .cb{background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:10px 14px;font-size:16px;min-width:52px;min-height:44px;cursor:pointer}
 .cb.off{opacity:.45}
 .cb.end{background:#b91c1c;border-color:#ef4444}
+#reacts{position:absolute;bottom:74px;right:8px;left:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#reacts button{background:#ffffff22;border:1px solid #ffffff55;border-radius:12px;font-size:24px;padding:6px 10px;cursor:pointer}
+#chatbox{position:fixed;left:8px;right:8px;bottom:70px;max-height:46vh;background:#0f172a;border:1px solid #334155;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;z-index:50}
+#chatlog{flex:1;overflow:auto;padding:10px;font-size:15px;color:#e5e7eb}
+#chatlog div{margin-bottom:6px;line-height:1.6}
+#chatlog b{color:#86efac}
+#chatrow{display:flex;gap:6px;padding:8px;border-top:1px solid #334155}
+#chatin{flex:1;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;padding:10px;font:15px inherit;font-family:inherit}
+#chatsend{border:0;border-radius:10px;background:#14553f;color:#fff;padding:10px 14px;font:800 14px inherit;font-family:inherit}
+#viewer{position:fixed;inset:0;background:#0b1220;z-index:60;display:flex;flex-direction:column}
+#vbar{display:flex;gap:8px;align-items:center;padding:8px;background:#0f172a;color:#fff;font-size:14px}
+#vbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vbar button{border:0;border-radius:10px;padding:8px 12px;font:700 14px inherit;font-family:inherit;background:#14553f;color:#fff}
+#vimg{flex:1;object-fit:contain;width:100%;min-height:0}
+#vpdf{flex:1;border:0;width:100%;min-height:0;background:#fff}
 #stat{position:absolute;top:10px;right:10px;left:10px;text-align:center;font-size:14px;color:#e5e7eb;text-shadow:0 1px 3px #000;pointer-events:none}
 </style></head>
 <body>
@@ -53,18 +68,31 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
   <div id="bar">
     <button class="cb" id="m" title="ميكروفون" aria-label="ميكروفون">🎤</button>
     <button class="cb" id="c" title="كاميرا" aria-label="كاميرا">📷</button>
+    <button class="cb" id="h" title="رفع الإيد" aria-label="رفع الإيد">✋</button>
+    <button class="cb" id="r" title="تفاعل" aria-label="تفاعل">😊</button>
+    <button class="cb" id="ch" title="الشات" aria-label="الشات">💬</button>
     <button class="cb" id="f" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
     <button class="cb end" id="x" title="خروج" aria-label="خروج">⏹️</button>
   </div>
 </div>
 
+<div id="reacts" class="hide"></div>
+<div id="chatbox" class="hide">
+  <div id="chatlog"></div>
+  <div id="chatrow"><input id="chatin" placeholder="اكتب رسالة"><button id="chatsend">إرسال</button></div>
+</div>
+<div id="viewer" class="hide">
+  <div id="vbar"><span id="vname"></span><button id="vopen">افتح</button><button id="vclose">✕</button></div>
+  <img id="vimg" alt="">
+  <iframe id="vpdf" title="file"></iframe>
+</div>
 <script src="peerjs.min.js"></script>
 <script>
 (function(){
 'use strict';
 var AR=/^ar/i.test(navigator.language||'ar');
-var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webviewHint:'ولو فاتح الرابط من واتساب أو فيسبوك، افتحه من كروم أو سفاري.',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
- :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webviewHint:'If you opened this from WhatsApp or Facebook, open it in Chrome or Safari.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
+var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',hand:'رفعت إيدك ✋',handOff:'نزّلت إيدك',muted:'المعلمة كتمت المايك',chat:'الشات',send:'إرسال',fileIn:'المعلمة بعتت ملف',opening:'بيستقبل…',open:'افتح',close:'✕',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webviewHint:'ولو فاتح الرابط من واتساب أو فيسبوك، افتحه من كروم أو سفاري.',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
+ :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',hand:'Hand raised ✋',handOff:'Hand down',muted:'Your teacher muted your mic',chat:'Chat',send:'Send',fileIn:'Your teacher shared a file',opening:'Receiving…',open:'Open',close:'✕',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webviewHint:'If you opened this from WhatsApp or Facebook, open it in Chrome or Safari.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
 function $(i){return document.getElementById(i)}
 var code=(function(){var m=/[?&]r=([A-Za-z0-9]+)/.exec(location.search);return m?m[1].toUpperCase():''})();
 var peer=null,call=null,stream=null,muted=false,camOff=false,dead=false;
@@ -138,6 +166,9 @@ function joinNow(s){
       });
       call.on('close',function(){if(!dead)fail(T.gone)});
       call.on('error',function(){if(!dead)fail(T.fail)});
+      dconn=peer.connect('sanad-room-'+code,{metadata:{name:nm||T.name}});
+      dconn.on('data',onData);
+      dconn.on('error',function(){});
       var pc=call.peerConnection;
       if(pc){
         var t0=Date.now();
@@ -160,6 +191,52 @@ function joinNow(s){
 }
 $('go').onclick=join;
 $('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
+
+var dconn=null,handUp=false,fbuf=null;
+function send(o){try{if(dconn&&dconn.open)dconn.send(o)}catch(e){}}
+function onData(m){
+  if(!m||!m.t)return;
+  if(m.t==='mute'){
+    if(m.on){muted=true;stream&&stream.getAudioTracks().forEach(function(t){t.enabled=false});
+      var b=document.getElementById('m');b.classList.add('off');b.textContent='🔇';
+      status(T.muted);setTimeout(function(){status(T.live)},4000);
+    }else{muted=false;stream&&stream.getAudioTracks().forEach(function(t){t.enabled=true});
+      var b2=document.getElementById('m');b2.classList.remove('off');b2.textContent='🎤';}
+    return;
+  }
+  if(m.t==='chat'){addLine(m.text,false);return}
+  if(m.t==='file-begin'){fbuf={id:m.id,name:m.name,mime:m.mime,chunks:m.chunks,parts:[]};status(T.opening);return}
+  if(m.t==='file-chunk'){if(fbuf&&fbuf.id===m.id)fbuf.parts[m.i]=m.data;return}
+  if(m.t==='file-end'){
+    if(!fbuf)return;
+    var blob=new Blob(fbuf.parts,{type:fbuf.mime||'application/octet-stream'});
+    showFile(blob,fbuf.mime,fbuf.name);fbuf=null;status(T.live);return;
+  }
+}
+function showFile(blob,mime,name){
+  var u=URL.createObjectURL(blob);
+  document.getElementById('vname').textContent=(name||T.fileIn);
+  var img=document.getElementById('vimg'),pdf=document.getElementById('vpdf'),op=document.getElementById('vopen');
+  op.onclick=function(){window.open(u,'_blank')};
+  if((mime||'').indexOf('image/')===0){img.src=u;img.style.display='';pdf.style.display='none';pdf.src=''}
+  else{img.style.display='none';img.src='';pdf.src=u;pdf.style.display=''}
+  document.getElementById('viewer').classList.remove('hide');
+}
+function addLine(text,fromMe){
+  var box=document.getElementById('chatlog');
+  var d=document.createElement('div');
+  d.innerHTML='<b>'+(fromMe?'أنا':'المعلمة')+':</b> ';
+  d.appendChild(document.createTextNode(text));
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+
+$('h').onclick=function(){handUp=!handUp;this.classList.toggle('off',!handUp);send({t:'hand',up:handUp});status(handUp?T.hand:T.handOff);setTimeout(function(){status(T.live)},2500)};
+$('r').onclick=function(){var p=document.getElementById('reacts');p.classList.toggle('hide')};
+['👍','👏','❤️','😮','🙋','✅'].forEach(function(e){var b=document.createElement('button');b.textContent=e;b.onclick=function(){send({t:'react',e:e});document.getElementById('reacts').classList.add('hide')};document.getElementById('reacts').appendChild(b)});
+$('ch').onclick=function(){var c=document.getElementById('chatbox');c.classList.toggle('hide');if(!c.classList.contains('hide'))document.getElementById('chatin').focus()};
+$('chatsend').onclick=function(){var i=document.getElementById('chatin'),t=(i.value||'').trim();if(!t)return;addLine(t,true);send({t:'chat',text:t});i.value=''};
+$('chatin').onkeydown=function(e){if(e.key==='Enter')document.getElementById('chatsend').click()};
+$('vclose').onclick=function(){document.getElementById('viewer').classList.add('hide');document.getElementById('vimg').src='';document.getElementById('vpdf').src=''};
 $('m').onclick=function(){if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(function(t){t.enabled=!muted});this.classList.toggle('off',muted);this.textContent=muted?'🔇':'🎤'};
 $('c').onclick=function(){if(!stream)return;camOff=!camOff;stream.getVideoTracks().forEach(function(t){t.enabled=!camOff});this.classList.toggle('off',camOff);this.textContent=camOff?'🚫':'📷'};
 $('f').onclick=function(){var s=$('stage');if(document.fullscreenElement){document.exitFullscreen().catch(function(){})}else if(s.requestFullscreen)s.requestFullscreen().catch(function(){})};
