@@ -87,6 +87,7 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
   <iframe id="vpdf" title="file"></iframe>
 </div>
 <script src="peerjs.min.js"></script>
+<script src="AgoraRTC_N.js"></script>
 <script>
 (function(){
 'use strict';
@@ -101,7 +102,7 @@ function status(t){$('stat').textContent=t||''}
 if(!code){say(T.off);$('go').disabled=true}
 $('name').placeholder=T.name;
 function stopAll(){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
-  try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
+  try{if(typeof agoraStopLocal==='function')agoraStopLocal()}catch(e){}try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
 function fail(msg){dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');say(msg);$('retry').classList.remove('hide');$('go').classList.add('hide')}
 function ice(opts){return {debug:0,config:{iceServers:opts,sdpSemantics:'unified-plan'}}}
 var iceExtra=[];
@@ -164,11 +165,12 @@ function joinNow(s){
         if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
         status(T.live);
       });
-      call.on('close',function(){if(!dead)fail(T.gone)});
+      call.on('close',function(){if(!dead&&!usingAgora)fail(T.gone)});
       call.on('error',function(){if(!dead)fail(T.fail)});
       dconn=peer.connect('sanad-room-'+code,{metadata:{name:nm||T.name}});
       dconn.on('data',onData);
       dconn.on('error',function(){});
+      dconn.on('open',function(){agoraStart(s,nm)});
       var pc=call.peerConnection;
       if(pc){
         var t0=Date.now();
@@ -191,6 +193,75 @@ function joinNow(s){
 }
 $('go').onclick=join;
 $('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
+
+
+/* ---- agora media path (relay-capable) ---- */
+var AGORA_APP_ID='c3bf8f5376844bc8b575bb82b3eee5ab';
+var AGORA_TOKEN_URL=(function(){
+  var h=location.hostname;
+  if(h==='127.0.0.1'||h==='localhost'||h==='')return '/token';
+  return 'https://sanad-agora-token.sanad-j09ttp.workers.dev/token';
+})();
+var agClient=null,agTracks=null,agUid=0,agSlot=null,usingAgora=false,agVideo=null;
+function agBox(){
+  var f=$('far');if(!f)return null;
+  if(!agSlot){
+    agSlot=document.createElement('div');
+    agSlot.id='ag-far';
+    agSlot.style.cssText='position:absolute;inset:0;background:#0b1220;z-index:2';
+    var host=f.parentNode;
+    if(host){if(getComputedStyle(host).position==='static')host.style.position='relative';host.appendChild(agSlot)}
+    f.style.visibility='hidden';
+  }
+  return agSlot;
+}
+function agoraStart(stream2,nm){
+  if(!window.AgoraRTC||agClient||dead)return;
+  agUid=100000+Math.floor(Math.random()*800000);
+  var ch='sanad-room-'+code;
+  fetch(AGORA_TOKEN_URL+'?channel='+encodeURIComponent(ch)+'&uid='+agUid+'&role=host',{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('token '+r.status);return r.json()})
+    .then(function(tk){
+      if(dead)return;
+      var c=window.AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
+      agClient=c;
+      c.on('user-published',function(user,mt){window.__snAgLog=(window.__snAgLog||[]);window.__snAgLog.push('pub:'+mt+':'+user.uid);
+        c.subscribe(user,mt).then(function(){
+          if(mt==='audio'){try{if(user.audioTrack)user.audioTrack.play()}catch(e){};return}
+          if(mt==='video'){
+            var b=agBox();
+            if(b&&user.videoTrack){
+              try{if(agVideo)agVideo.stop()}catch(e){}
+              b.innerHTML='';
+              var nd=document.createElement('div');
+              nd.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+              b.appendChild(nd);
+              try{user.videoTrack.play(nd);agVideo=user.videoTrack}catch(e){window.__snAgErr='play:'+String(e)}
+              status(T.live);usingAgora=true;
+              try{if(call){call.close();call=null}}catch(e){}
+            }
+          }
+        }).catch(function(){});
+      });
+      c.on('user-unpublished',function(user,mt){window.__snAgLog=(window.__snAgLog||[]);window.__snAgLog.push('unpub:'+mt+':'+user.uid)});
+      return c.join(AGORA_APP_ID,ch,tk.token,agUid).then(function(){
+        if(dead)return null;
+        send({t:'uid',uid:agUid});
+        var at=stream2.getAudioTracks()[0],vt=stream2.getVideoTracks()[0],tracks=[];
+        try{if(at)tracks.push(window.AgoraRTC.createCustomAudioTrack({mediaStreamTrack:at}))}catch(e){}
+        try{if(vt)tracks.push(window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt}))}catch(e){}
+        agTracks=tracks;
+        if(tracks.length)return c.publish(tracks);
+        return null;
+      });
+    })
+    .catch(function(){});
+}
+function agoraStopLocal(){
+  try{if(agClient)agClient.leave()}catch(e){}
+  try{if(agTracks)agTracks.forEach(function(t){try{t.stop();t.close()}catch(e){}})}catch(e){}
+  agClient=null;agTracks=null;
+}
 
 var dconn=null,handUp=false,fbuf=null;
 function send(o){try{if(dconn&&dconn.open)dconn.send(o)}catch(e){}}

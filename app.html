@@ -37,4 +37,4 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had){
 setInterval(function(){if(pending&&canApply()){pending=false;apply()}},5000);
 document.addEventListener('visibilitychange',function(){if(pending&&document.hidden){pending=false;apply()}});
 addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(r){var chk=function(){if(navigator.onLine)r.update().catch(function(){})};document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,600000);chk()}).catch(function(){})})})();
-</script><script src="help.js"></script><script src="polish.js"></script><script src="extras.js"></script><script src="payfix.js"></script><script src="peerjs.min.js"></script><script src="room.js"></script></body></html>
+</script><script src="help.js"></script><script src="polish.js"></script><script src="extras.js"></script><script src="payfix.js"></script><script src="peerjs.min.js"></script><script src="AgoraRTC_N.js"></script><script src="room.js"></script></body></html>
