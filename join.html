@@ -63,8 +63,8 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
 (function(){
 'use strict';
 var AR=/^ar/i.test(navigator.language||'ar');
-var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني'}
- :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again'};
+var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
+ :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
 function $(i){return document.getElementById(i)}
 var code=(function(){var m=/[?&]r=([A-Za-z0-9]+)/.exec(location.search);return m?m[1].toUpperCase():''})();
 var peer=null,call=null,stream=null,muted=false,camOff=false,dead=false;
@@ -76,18 +76,54 @@ function stopAll(){try{if(stream)stream.getTracks().forEach(function(t){t.stop()
   try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
 function fail(msg){dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');say(msg);$('retry').classList.remove('hide');$('go').classList.add('hide')}
 function ice(opts){return {debug:0,config:{iceServers:opts,sdpSemantics:'unified-plan'}}}
+var iceExtra=[];
 function servers(){
   var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+  if(iceExtra.length)s=s.concat(iceExtra);
   try{var e=JSON.parse(localStorage.getItem('sn.room.ice')||'null');if(e&&e.length)s=s.concat(e)}catch(e){}
   return s;
 }
+function loadIce(){
+  return fetch('turn.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(cfg){
+    if(!cfg)return;
+    if(cfg.iceServers&&cfg.iceServers.length){iceExtra=cfg.iceServers;return}
+    if(cfg.url)return fetch(cfg.url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(a){if(a&&a.length)iceExtra=a}).catch(function(){});
+  }).catch(function(){});
+}
+function isWebview(){var ua=navigator.userAgent||'';return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|; wv\)|Twitter/i.test(ua)}
+function gum(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    var e=new Error('no mediaDevices');e.name='SecurityError';return Promise.reject(e);
+  }
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+    video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24},facingMode:'user'}});
+}
+function mediaMsg(e){
+  var n=(e&&(e.name||''))+'';
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError')return isWebview()?T.webview:T.denied;
+  if(n==='NotFoundError'||n==='DevicesNotFoundError')return T.nodev;
+  if(n==='NotReadableError'||n==='TrackStartError')return T.busy;
+  return T.other;
+}
+function failMedia(e){
+  dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');
+  say(mediaMsg(e));
+  $('retry').classList.remove('hide');$('go').classList.add('hide');
+  var h=document.getElementById('sn-diag');
+  if(!h){h=document.createElement('div');h.id='sn-diag';h.style.cssText='font-size:12px;color:#6b7280;margin-top:8px';document.getElementById('card').appendChild(h)}
+  h.textContent=T.diag+((e&&e.name)||'—');
+}
 function join(){
+  /* getUserMedia runs inside the tap: phones only show the prompt during the gesture */
+  var p=gum();
+  p.catch(function(e){failMedia(e)});
+  loadIce().then(function(){return p}).then(function(s){joinNow(s)}).catch(function(e){failMedia(e)});
+}
+function joinNow(s){
   dead=false;say('');$('retry').classList.add('hide');$('go').disabled=true;
   status(T.wait);$('card').classList.add('hide');$('call').classList.add('on');
   var nm=($('name').value||'').trim();
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
-    video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24},facingMode:'user'}})
-  .then(function(s){
+  (function(s){
     stream=s;$('near').srcObject=s;try{$('near').play().catch(function(){})}catch(e){}
     peer=new Peer(undefined,ice(servers()));
     peer.on('open',function(){
@@ -119,9 +155,7 @@ function join(){
       if(ty==='network'||ty==='server-error'||ty==='socket-error')return fail(T.net);
       fail(T.fail);
     });
-  }).catch(function(e){
-    fail(T.denied);
-  });
+  })(s);
 }
 $('go').onclick=join;
 $('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
