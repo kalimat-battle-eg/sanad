@@ -805,6 +805,7 @@ function toggleShare(b){
       var snd=pc.getSenders().filter(function(s){return s.track&&s.track.kind==='video'})[0];
       if(snd)try{snd.replaceTrack(vt)}catch(e){}
     });
+    agoraShare(true,ds);
     b.textContent='⏹ '+X.stopshare;b.style.background='#14553f';
     paintDock();toast(X.tip);
   }).catch(function(){snSharingFlag(false);toast(X.errMedia)});
