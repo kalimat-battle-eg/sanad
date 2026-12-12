@@ -91,9 +91,36 @@ function snHideNotes(){
 }
 function snLessonFlag(on){try{document.body.classList.toggle('sn-lesson',!!on)}catch(e){}}
 function snSharingFlag(on){try{document.body.classList.toggle('sn-sharing',!!on)}catch(e){}}
+function snFullShare(on){try{document.body.classList.toggle('sn-share-full',!!on)}catch(e){}}
+/* notes stay usable in a lesson; the guard only fires when the whole screen is being shared */
 (function(){try{var s=document.createElement('style');s.id='sn-notes-guard';
-  s.textContent='body.sn-lesson .sn-nf,body.sn-sharing .sn-nf{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important}';
+  s.textContent='body.sn-share-full .sn-nf{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important}';
   (document.head||document.documentElement).appendChild(s)}catch(e){}})();
+/* the share must be the Sanad surface, not the desktop: ask the browser for this tab only */
+function snShareOpts(){
+  return {video:{frameRate:{ideal:10,max:15},width:{ideal:1920}},audio:false,
+    selfBrowserSurface:'include',surfaceSwitching:'exclude',preferCurrentTab:true,
+    monitorTypeSurfaces:'exclude',systemAudio:'exclude'};
+}
+function snWarn(msg){
+  try{var w=document.getElementById('sn-share-warn');
+    if(!w){w=document.createElement('div');w.id='sn-share-warn';w.dir='rtl';
+      w.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147482970;background:#7f1d1d;color:#fff;border:2px solid #ef4444;border-radius:12px;padding:10px 12px;font:700 13px/1.7 system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.45)';
+      document.body.appendChild(w)}
+    w.textContent=msg}catch(e){}
+}
+function snWarnOff(){try{var w=document.getElementById('sn-share-warn');if(w)w.remove()}catch(e){}}
+/* runs the moment the picker returns, before anything is published */
+function snShareGuard(ds){
+  var surf='unknown';
+  try{var vt=ds.getVideoTracks()[0];var st=vt&&vt.getSettings?vt.getSettings():{};surf=(st&&st.displaySurface)||'unknown'}catch(e){}
+  try{window.__snShareSurface=surf}catch(e){}
+  if(surf==='monitor'){
+    snHideNotes();snFullShare(true);
+    snWarn(AR?'\u26A0\uFE0F \u0628\u062A\u0634\u0627\u0631\u0643\u064A \u0627\u0644\u0634\u0627\u0634\u0629 \u0643\u0644\u0647\u0627: \u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A \u0645\u0634 \u0645\u062D\u0645\u064A\u0629 \u0648\u0642\u0641\u0644\u062A\u0647\u0627. \u0644\u0648 \u0645\u062D\u062A\u0627\u062C\u0629 \u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A\u060C \u0627\u0642\u0641\u0644\u064A \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0648\u0627\u062E\u062A\u0627\u0631\u064A \u0646\u0627\u0641\u0630\u0629 \u0623\u0648 \u062A\u0627\u0628 \u0633\u0646\u062F \u0628\u0633.':'\u26A0\uFE0F You are sharing the entire screen: notes are not protected and were closed. To use notes, stop sharing and pick the Sanad tab or window.');
+  } else {snFullShare(false);snWarnOff()}
+  return surf;
+}
 var tt=null;function toast(m){var e=H('div','sn-toast sn-toast2',m);document.body.appendChild(e);clearTimeout(tt);setTimeout(function(){e.remove()},2600)}
 
 /* ---- licence gate (same rule as the other tools) ---- */
@@ -410,7 +437,7 @@ function layoutStage(){
 window.addEventListener('resize',function(){try{layoutStage()}catch(e){}});
 
 function showDock(){
-  snLessonFlag(true);snHideNotes();
+  snLessonFlag(true);
   if(dock)return;
   var d=H('div','sn-room-stage');d.dir=AR?'rtl':'ltr';
   d.style.cssText='position:fixed;inset:0;z-index:2147482900;background:#0b1220;color:#fff;display:flex;flex-direction:column;font:15px system-ui,sans-serif';
@@ -505,12 +532,12 @@ function openTools(){
 }
 function openToolAndShare(tile){
   var shareP=null;
-  snHideNotes();
   if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&!room.screen){
-    try{shareP=navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15},width:{ideal:1920}},audio:false})}catch(e){}
+    try{shareP=navigator.mediaDevices.getDisplayMedia(snShareOpts())}catch(e){}
   }
   if(shareP&&shareP.then){
     shareP.then(function(ds){
+      snShareGuard(ds);
       room.disp=ds;room.screen=true;snSharingFlag(true);
       var vt=ds.getVideoTracks()[0];
       if(vt)vt.onended=function(){if(dock)stopShare(null)};
@@ -769,8 +796,8 @@ function toggleShare(b){
   if(!room)return;
   if(room.screen)return stopShare(b);
   if(!navigator.mediaDevices.getDisplayMedia){toast(X.errMedia);return}
-  snHideNotes();
-  navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15},width:{ideal:1920}},audio:false}).then(function(ds){
+  navigator.mediaDevices.getDisplayMedia(snShareOpts()).then(function(ds){
+    snShareGuard(ds);
     room.disp=ds;room.screen=true;snSharingFlag(true);
     var vt=ds.getVideoTracks()[0];
     if(vt)vt.onended=function(){stopShare(b)};
@@ -784,7 +811,7 @@ function toggleShare(b){
 }
 function stopShare(b){
   if(!room||!room.screen)return;
-  room.screen=false;snSharingFlag(false);
+  room.screen=false;snSharingFlag(false);snFullShare(false);snWarnOff();
   var vt=room.stream.getVideoTracks()[0];
   eachCall(function(pc){
     var snd=pc.getSenders().filter(function(s){return s.track&&s.track.kind==='video'})[0];
@@ -812,7 +839,7 @@ function endRoom(){
   room=null;if(dock){dock.remove();dock=null}if(panelEl){panelEl.remove();panelEl=null}
   try{document.body.style.overflow=''}catch(e){}
   if(window.__snRoomGuard){clearInterval(window.__snRoomGuard);window.__snRoomGuard=null}
-  snLessonFlag(false);snSharingFlag(false);
+  snLessonFlag(false);snSharingFlag(false);snFullShare(false);snWarnOff();
   toast(AR?'اتقفلت الغرفة':'Room closed');
 }
 
