@@ -459,10 +459,22 @@ function ensureStudent(id,name){
   else if(name)st.name=name;
   return st;
 }
-/* which media path this student gets: direct while the class is small, relay when it is not */
-function pickPath(existing){
+/* which media path this student gets: direct while the class is small, relay when it is not.
+   The count is the students already carried on the direct path, not the number of records:
+   a student's media call can register before its data link does, and counting that would
+   move the room to the relay one student early. */
+function p2pCount(exceptId){
+  var n=0;
+  if(!room)return 0;
+  Object.keys(room.students).forEach(function(k){
+    var s=room.students[k];
+    if(k!==exceptId&&s&&s.path==='p2p')n++;
+  });
+  return n;
+}
+function pickPath(exceptId){
   if(room&&room.big)return 'agora';
-  return existing>=P2P_MAX?'agora':'p2p';
+  return p2pCount(exceptId)>=P2P_MAX?'agora':'p2p';
 }
 function onDataConn(conn){
   if(!room)return;
@@ -472,7 +484,7 @@ function onDataConn(conn){
   var st=ensureStudent(conn.peer,nm);
   if(!st)return;
   st.conn=conn;
-  st.path=pickPath(existing);
+  st.path=pickPath(conn.peer);
   conn.on('data',function(d){handleMsg(conn.peer,d)});
   conn.on('close',function(){if(st)st.conn=null;paintPanel()});
   conn.on('error',function(){});
@@ -529,7 +541,7 @@ function onIncoming(call){
   var name=(call.metadata&&call.metadata.name)||X.student;
   var st=ensureStudent(call.peer,name);if(!st)return;
   /* a student on the relay must not also pull a direct stream from her phone */
-  if(st.path==='agora'||room.big||(!st.conn&&ids.length>P2P_MAX)){
+  if(st.path==='agora'||room.big||(!st.conn&&pickPath(call.peer)==='agora')){
     try{call.answer()}catch(e){}
     setTimeout(function(){try{call.close()}catch(e){}},600);
     return;
