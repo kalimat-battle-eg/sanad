@@ -115,21 +115,111 @@ function snWarn(msg){
     w.textContent=msg}catch(e){}
 }
 function snWarnOff(){try{var w=document.getElementById('sn-share-warn');if(w)w.remove()}catch(e){}}
+/* ---- proof that the captured surface really is this room ----
+   The notes window is a 'window' too, so the surface type alone proves nothing:
+   picking the notes window in the picker reports 'window' and would publish it.
+   So the room flashes a marker only it has, and the first frames of the captured
+   track must contain it. No marker = not this room = notes closed through the real
+   handle, locked for the whole share, and nothing published until she confirms. */
+/* a two-colour checkerboard: a dense green+blue block this close together cannot
+   come from a camera, a page, or anything else that is not this marker */
+var SN_MARK_A='rgb(0,255,1)',SN_MARK_B='rgb(0,0,255)';
+var snFailReason='surface';
+function snMarkEl(){
+  var m=document.getElementById('sn-room-mark');
+  if(!m){
+    m=document.createElement('div');m.id='sn-room-mark';m.setAttribute('aria-hidden','true');
+    m.style.cssText='position:fixed;left:0;bottom:0;width:24px;height:24px;margin:0;padding:0;border:0;border-radius:0;z-index:2147483647;pointer-events:none;display:none;grid-template-columns:12px 12px;grid-template-rows:12px 12px;grid-auto-flow:row';
+    [[SN_MARK_A],[SN_MARK_B],[SN_MARK_B],[SN_MARK_A]].forEach(function(c){
+      var q=document.createElement('div');q.style.cssText='width:12px;height:12px;margin:0;padding:0;border:0;background:'+c[0];
+      m.appendChild(q);
+    });
+    document.body.appendChild(m);
+  }
+  return m;
+}
+function snMarkShow(on){try{snMarkEl().style.display=on?'grid':'none'}catch(e){}}
+function snMarkDrop(){try{var m=document.getElementById('sn-room-mark');if(m)m.remove()}catch(e){}}
+/* draw the captured frames into a canvas and look for the room's marker */
+function snMarkInCapture(ds){
+  return new Promise(function(res){
+    var v=document.createElement('video'),c=document.createElement('canvas'),ctx=null,done=false,ticks=0,timer=null;
+    v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');
+    v.style.cssText='position:fixed;left:-20px;top:-20px;width:2px;height:2px;opacity:0;pointer-events:none';
+    function fin(ok){
+      if(done)return;done=true;
+      try{if(timer)clearTimeout(timer)}catch(e){}
+      try{v.pause()}catch(e){}
+      try{v.srcObject=null}catch(e){}
+      try{v.remove()}catch(e){}
+      res(!!ok);
+    }
+    function look(){
+      if(done)return;
+      ticks++;
+      var ok=false;
+      try{
+        var w=v.videoWidth,h=v.videoHeight;
+        if(w>0&&h>0){
+          if(c.width!==w||c.height!==h){c.width=w;c.height=h;ctx=null}
+          if(!ctx)ctx=c.getContext('2d',{willReadFrequently:true});
+          ctx.drawImage(v,0,0,w,h);
+          var d=ctx.getImageData(0,0,w,h).data,ga=0,gb=0,ax=0,ay=0,bx=0,by=0,minx=1e9,miny=1e9,maxx=-1,maxy=-1;
+          for(var i=0;i<d.length;i+=4){
+            var r=d[i],g=d[i+1],b=d[i+2];
+            if(r<60&&g>200&&b<60){ga++;var q=i>>2,x=q%w,y=(q-x)/w;ax+=x;ay+=y;
+              if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y}
+            else if(r<60&&g<60&&b>200){gb++;var q2=i>>2,x2=q2%w,y2=(q2-x2)/w;bx+=x2;by+=y2;
+              if(x2<minx)minx=x2;if(x2>maxx)maxx=x2;if(y2<miny)miny=y2;if(y2>maxy)maxy=y2}
+          }
+          if(ga>=15&&gb>=15){
+            var dx=Math.abs(ax/ga-bx/gb),dy=Math.abs(ay/ga-by/gb);
+            var bw=maxx-minx+1,bh=maxy-miny+1;
+            if(dx<=80&&dy<=80&&bw<=140&&bh<=140)ok=true;
+          }
+        }
+      }catch(e){ok=false}
+      if(ok)return fin(true);
+      if(ticks>=14)return fin(false);
+      setTimeout(look,150);
+    }
+    try{v.srcObject=ds;document.body.appendChild(v);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){return fin(false)}
+    timer=setTimeout(function(){fin(false)},3000);
+    setTimeout(look,200);
+  });
+}
 /* runs the moment the picker returns, before anything is published */
 function snShareGuard(ds){
   var surf='unknown';
   try{var vt=ds.getVideoTracks()[0];var st=vt&&vt.getSettings?vt.getSettings():{};surf=(st&&st.displaySurface)||'unknown'}catch(e){}
   try{window.__snShareSurface=surf}catch(e){}
-  if(surf==='browser'||surf==='window'){snFullShare(false);snWarnOff();snNotesLock(false);return 'direct'}
-  return 'confirm';
+  if(surf!=='browser'&&surf!=='window'){
+    snFailReason='surface';try{window.__snShareMark='surface:'+surf}catch(e){}
+    return Promise.resolve('confirm');
+  }
+  snMarkShow(true);
+  return snMarkInCapture(ds).then(function(ok){
+    snMarkShow(false);
+    try{window.__snShareMark=ok?'ok':'nomark'}catch(e){}
+    if(ok){snFullShare(false);snWarnOff();snNotesLock(false);return 'direct'}
+    snFailReason='nomark';return 'confirm';
+  },function(){
+    snMarkShow(false);snFailReason='nomark';try{window.__snShareMark='nomark'}catch(e){}
+    return 'confirm';
+  });
 }
 /* whole screen or an unknown surface: close and lock the notes, say so once, and wait for her tap */
 function snConfirmShare(ds,onOk){
-  snNotesClose();snNotesLock(true);snFullShare(true);snWarnOff();
+  snNotesClose();snNotesLock(true);snFullShare(true);snWarnOff();snMarkShow(false);
   var old2=document.getElementById('sn-share-confirm');if(old2)old2.remove();
   var w=H('div','');w.id='sn-share-confirm';w.dir='rtl';
   w.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:2147482975;background:#7f1d1d;color:#fff;border:2px solid #ef4444;border-radius:14px;padding:12px;font:700 14px/1.8 system-ui,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.5)';
-  var t=H('div','',AR?'\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A \u0627\u062A\u0642\u0641\u0644\u062A \u0648\u0645\u0634 \u0647\u062A\u0641\u062A\u062D \u0637\u0648\u0644 \u0645\u0627 \u0628\u062A\u0634\u0627\u0631\u0643\u064A\u060C \u0648\u0623\u064A \u062D\u0627\u062C\u0629 \u062A\u0627\u0646\u064A\u0629 \u0639\u0644\u0649 \u0634\u0627\u0634\u062A\u0643 \u0647\u062A\u0628\u0627\u0646 \u0644\u0644\u0637\u0627\u0644\u0628.':'Notes are closed and will not open while you share; anything else on your screen will be seen by the student.');
+  var t=H('div','',AR?(snFailReason==='nomark'
+      ?'اللي اخترتيه مش نافذة سند نفسها، فمش قادرة أتأكد إن الملاحظات مش هتظهر. الملاحظات اتقفلت ومش هتفتح طول ما بتشاركي.'
+      :'الملاحظات اتقفلت ومش هتفتح طول ما بتشاركي، وأي حاجة تانية على شاشتك هتبان للطالب.')
+    :(snFailReason==='nomark'
+      ?'What you picked is not the Sanad window itself, so I cannot be sure the notes are hidden. Notes are closed and will not open while you share.'
+      :'Notes are closed and will not open while you share; anything else on your screen will be seen by the student.'));
   w.appendChild(t);
   var row=H('div','');row.style.cssText='display:flex;gap:8px;margin-top:10px';
   var go=H('button','',AR?'\u0634\u063A\u0651\u0644 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629':'Share anyway');go.type='button';
@@ -567,8 +657,10 @@ function openToolAndShare(tile){
   }
   if(shareP&&shareP.then){
     shareP.then(function(ds){
-      if(snShareGuard(ds)==='confirm'){snConfirmShare(ds,function(){publish(ds)});return}
-      publish(ds);
+      snShareGuard(ds).then(function(v){
+        if(v==='confirm'){snConfirmShare(ds,function(){publish(ds)});return}
+        publish(ds);
+      });
     }).catch(function(){openTool()});
   } else {openTool()}
 }
@@ -832,13 +924,15 @@ function toggleShare(b){
       b.textContent='\u23F9 '+X.stopshare;b.style.background='#14553f';
       paintDock();toast(X.tip);
     }
-    if(snShareGuard(ds)==='confirm'){snConfirmShare(ds,publish);return}
-    publish();
+    snShareGuard(ds).then(function(v){
+      if(v==='confirm'){snConfirmShare(ds,publish);return}
+      publish();
+    });
   }).catch(function(){snSharingFlag(false);toast(X.errMedia)});
 }
 function stopShare(b){
   if(!room||!room.screen)return;
-  room.screen=false;snSharingFlag(false);snFullShare(false);snWarnOff();snNotesLock(false);
+  room.screen=false;snSharingFlag(false);snFullShare(false);snWarnOff();snMarkShow(false);snNotesLock(false);
   var vt=room.stream.getVideoTracks()[0];
   eachCall(function(pc){
     var snd=pc.getSenders().filter(function(s){return s.track&&s.track.kind==='video'})[0];
@@ -866,7 +960,7 @@ function endRoom(){
   room=null;if(dock){dock.remove();dock=null}if(panelEl){panelEl.remove();panelEl=null}
   try{document.body.style.overflow=''}catch(e){}
   if(window.__snRoomGuard){clearInterval(window.__snRoomGuard);window.__snRoomGuard=null}
-  snLessonFlag(false);snSharingFlag(false);snFullShare(false);snWarnOff();snNotesLock(false);
+  snLessonFlag(false);snSharingFlag(false);snFullShare(false);snWarnOff();snMarkShow(false);snMarkDrop();snNotesLock(false);
   try{var cf=document.getElementById('sn-share-confirm');if(cf)cf.remove()}catch(e){}
   toast(AR?'اتقفلت الغرفة':'Room closed');
 }
