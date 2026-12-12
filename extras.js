@@ -84,6 +84,7 @@ function openCards(){shell('\u{1F0CF}',X.cards,function(b){
 
 /* ---- 3) private notes: they only ever live in their own window ---- */
 var nw=null;
+var notesLocked=false;
 function notesWin(){
   try{if(nw&&!nw.closed&&nw.document&&nw.document.getElementById('t')){nw.focus();return nw}}catch(e){}
   var w=null;
@@ -106,6 +107,7 @@ function fillNotes(w){
 }
 function notesTap(ev){
   if(ev&&ev.preventDefault)ev.preventDefault();
+  if(notesLocked){toast(X.honest);return false}
   var w=notesWin();
   if(!w)return false;
   sanadUnlocked().then(function(ok){
@@ -118,7 +120,7 @@ function notesTap(ev){
 function notesFab(){
   var f=$('.sn-nf');
   if(!f){f=H('button','sn-nf','\u{1F4DD}');f.type='button';f.title=X.notes;f.setAttribute('aria-label',X.notes);f.onclick=notesTap;document.body.appendChild(f)}
-  f.style.display=document.body.classList.contains('sn-focus')?'none':'';
+  f.style.display=(notesLocked||document.body.classList.contains('sn-focus'))?'none':'';
 }
 
 
@@ -250,6 +252,15 @@ function home(){
   $$('.sn-xt',h).forEach(function(t){t.style.display=allMode?'':'none'})
 }
 function tick(){try{home();timer();notesFab()}catch(e){}}
+/* the lesson room needs a real handle on this window: close it for real, and lock it */
+try{
+  window.snNotesApi={
+    isOpen:function(){try{return !!(nw&&!nw.closed)}catch(e){return false}},
+    close:function(){var did=false;try{if(nw&&!nw.closed){nw.close();did=true}}catch(e){}try{nw=null}catch(e){}try{notesFab()}catch(e){}return did},
+    lock:function(on){notesLocked=!!on;try{notesFab()}catch(e){}},
+    isLocked:function(){return !!notesLocked}
+  };
+}catch(e){}
 var busy=false;new MutationObserver(function(){if(busy)return;busy=true;setTimeout(function(){busy=false;tick()},60)}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 setInterval(timer,500);tick();
 })();
