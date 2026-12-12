@@ -540,7 +540,7 @@ function onIncoming(call){
   st.path='p2p';
   call.on('stream',function(s){
     var s2=room&&room.students[call.peer];if(!s2)return;
-    s2.stream=s;s2.p2pOk=true;
+    s2.stream=s;
     paintDock();syncKids();joinAlert(s2.name||name);paintPanel();
   });
   call.on('close',function(){
@@ -582,7 +582,7 @@ function watchP2P(call,st){
     if(s==='connected'||s==='completed'){st.p2pOk=true;clearInterval(iv);return}
     if(s==='failed'){clearInterval(iv);relayStudent(st.id);return}
     if(s==='disconnected'){if(++strikes>=5){clearInterval(iv);relayStudent(st.id)};return}
-    if(Date.now()-t0>P2P_GRACE){clearInterval(iv);if(!st.stream)relayStudent(st.id)}
+    if(Date.now()-t0>P2P_GRACE){clearInterval(iv);relayStudent(st.id)}
   },400);
 }
 /* move one student to the relay without dropping them out of the room */

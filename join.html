@@ -220,6 +220,9 @@ function askRelay(){
   asked++;
   if(asked>2){fail(T.fail);return}
   status(T.wait);
+  /* if the data link itself is down there is nobody to ask: go to the relay alone and
+     wait there for her, the room name is enough to find her */
+  if(!dconn||!dconn.open){joinRelay(false);return}
   send({t:'p2p-fail'});
   setTimeout(function(){
     if(dead||usingAgora)return;
