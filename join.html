@@ -92,8 +92,8 @@ h1{font-size:26px;margin:10px 0 4px;color:#14553f}
 (function(){
 'use strict';
 var AR=/^ar/i.test(navigator.language||'ar');
-var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',hand:'رفعت إيدك ✋',handOff:'نزّلت إيدك',muted:'المعلمة كتمت المايك',chat:'الشات',send:'إرسال',fileIn:'المعلمة بعتت ملف',opening:'بيستقبل…',open:'افتح',close:'✕',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webviewHint:'ولو فاتح الرابط من واتساب أو فيسبوك، افتحه من كروم أو سفاري.',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
- :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',hand:'Hand raised ✋',handOff:'Hand down',muted:'Your teacher muted your mic',chat:'Chat',send:'Send',fileIn:'Your teacher shared a file',opening:'Receiving…',open:'Open',close:'✕',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webviewHint:'If you opened this from WhatsApp or Facebook, open it in Chrome or Safari.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
+var T=AR?{join:'دخول الحصة',name:'اسمك',wait:'بيتم الاتصال بالمعلمة…',none:'المعلمة لسه مفتحتش الغرفة. اتأكد إنها فتحتها، وبعدين جرّب تاني.',denied:'لازم تسمح بالكاميرا والميكروفون عشان تدخل الحصة.',gone:'الغرفة اتقفلت.',fail:'مقدرناش نوصل بالمعلمة. جرّب تاني.',net:'النت فصل. جرّب تاني.',off:'الرابط مش مظبوط. اطلب من المعلمة تبعتلك الرابط تاني.',live:'متصل — الحصة شغالة',re:'جرّب تاني',hand:'رفعت إيدك ✋',handOff:'نزّلت إيدك',muted:'المعلمة كتمت المايك',chat:'الشات',send:'إرسال',speakOn:'المعلمة سمحتلك تتكلم \u{1F399}',fileIn:'المعلمة بعتت ملف',opening:'بيستقبل…',open:'افتح',close:'✕',denied:'المتصفح رفض إذن الكاميرا والميكروفون. من علامة القفل 🔒 جنب العنوان، اسمح بالكاميرا والميكروفون، وبعدها «جرّب تاني».',webviewHint:'ولو فاتح الرابط من واتساب أو فيسبوك، افتحه من كروم أو سفاري.',webview:'إنت فاتح الرابط جوه فيسبوك أو واتساب، وده بيمنع الكاميرا. افتح الرابط في كروم أو سفاري.',nodev:'مفيش كاميرا أو ميكروفون على الجهاز ده.',busy:'الكاميرا أو الميكروفون مشغولين في تطبيق تاني. اقفله وجرّب تاني.',other:'حصلت مشكلة في تشغيل الكاميرا.',diag:'الخطأ: ',copy:'📋 انسخ الرابط'}
+ :{join:'Join the lesson',name:'Your name',wait:'Connecting to your teacher…',none:'Your teacher has not opened the room yet. Check with her, then try again.',denied:'You need to allow the camera and microphone to join.',gone:'The room was closed.',fail:'Could not reach your teacher. Try again.',net:'The connection dropped. Try again.',off:'This link is not valid. Ask your teacher to send it again.',live:'Connected',re:'Try again',hand:'Hand raised ✋',handOff:'Hand down',muted:'Your teacher muted your mic',chat:'Chat',send:'Send',speakOn:'Your teacher let you speak \u{1F399}',fileIn:'Your teacher shared a file',opening:'Receiving…',open:'Open',close:'✕',denied:'The browser refused camera and microphone. Tap the lock by the address, allow Camera and Microphone, then tap Try again.',webviewHint:'If you opened this from WhatsApp or Facebook, open it in Chrome or Safari.',webview:'You opened this link inside Facebook or WhatsApp, and that blocks the camera. Open it in Chrome or Safari.',nodev:'This device has no camera or microphone.',busy:'The camera or microphone is busy in another app. Close it and try again.',other:'The camera could not start.',diag:'Error: ',copy:'Copy the link'};
 function $(i){return document.getElementById(i)}
 var code=(function(){var m=/[?&]r=([A-Za-z0-9]+)/.exec(location.search);return m?m[1].toUpperCase():''})();
 var peer=null,call=null,stream=null,muted=false,camOff=false,dead=false;
@@ -104,7 +104,16 @@ $('name').placeholder=T.name;
 function stopAll(){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
   try{if(typeof agoraStopLocal==='function')agoraStopLocal()}catch(e){}try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
 function fail(msg){dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');say(msg);$('retry').classList.remove('hide');$('go').classList.add('hide')}
-function ice(opts){return {debug:0,config:{iceServers:opts,sdpSemantics:'unified-plan'}}}
+/* transportPolicy:'relay' is the escape hatch for a network where direct connections are
+   blocked; normally unset, so the browser uses the free direct path */
+var icePolicy=null;
+function ice(opts){
+  var st=null;try{var e=JSON.parse(localStorage.getItem('sn.room.ice')||'null');st=(e&&!e.length)?e:null}catch(e){}
+  var cfg={iceServers:opts,sdpSemantics:'unified-plan'};
+  var pol=(st&&st.transportPolicy)||icePolicy;
+  if(pol==='relay')cfg.iceTransportPolicy='relay';
+  return {debug:0,config:cfg};
+}
 var iceExtra=[];
 function servers(){
   var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -115,6 +124,7 @@ function servers(){
 function loadIce(){
   return fetch('turn.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(cfg){
     if(!cfg)return;
+    if(cfg.transportPolicy)icePolicy=cfg.transportPolicy;
     if(cfg.iceServers&&cfg.iceServers.length){iceExtra=cfg.iceServers;return}
     if(cfg.url)return fetch(cfg.url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(a){if(a&&a.length)iceExtra=a}).catch(function(){});
   }).catch(function(){});
@@ -144,58 +154,86 @@ function failMedia(e){
   h.textContent=T.diag+((e&&e.name)||'—');
 }
 function join(){
-  /* getUserMedia runs inside the tap: phones only show the prompt during the gesture */
   var p=gum();
   p.catch(function(e){failMedia(e)});
   loadIce().then(function(){return p}).then(function(s){joinNow(s)}).catch(function(e){failMedia(e)});
 }
+var routed=false,leaving=false;
 function joinNow(s){
   dead=false;say('');$('retry').classList.add('hide');$('go').disabled=true;
   status(T.wait);$('card').classList.add('hide');$('call').classList.add('on');
   var nm=($('name').value||'').trim();
-  (function(s){
-    stream=s;$('near').srcObject=s;try{$('near').play().catch(function(){})}catch(e){}
-    peer=new Peer(undefined,ice(servers()));
-    peer.on('open',function(){
-      if(dead)return;
-      call=peer.call('sanad-room-'+code,stream,{metadata:{name:nm||T.name}});
-      if(!call){fail(T.fail);return}
-      call.on('stream',function(rs){
-        var f=$('far');
-        if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
-        status(T.live);
-      });
-      call.on('close',function(){if(!dead&&!usingAgora)fail(T.gone)});
-      call.on('error',function(){if(!dead)fail(T.fail)});
-      dconn=peer.connect('sanad-room-'+code,{metadata:{name:nm||T.name}});
-      dconn.on('data',onData);
-      dconn.on('error',function(){});
-      dconn.on('open',function(){agoraStart(s,nm)});
-      var pc=call.peerConnection;
-      if(pc){
-        var t0=Date.now();
-        var iv=setInterval(function(){
-          if(dead){clearInterval(iv);return}
-          var st=pc.iceConnectionState;
-          if(st==='connected'||st==='completed'){clearInterval(iv);status(T.live);return}
-          if(st==='failed'){clearInterval(iv);fail(T.fail);return}
-          if(Date.now()-t0>30000){clearInterval(iv);if(st!=='connected'&&st!=='completed')fail(T.fail)}
-        },1200);
-      }
+  stream=s;$('near').srcObject=s;try{$('near').play().catch(function(){})}catch(e){}
+  peer=new Peer(undefined,ice(servers()));
+  peer.on('open',function(){
+    if(dead)return;
+    /* try the free direct path at once; she can still move this student to the relay */
+    startCall();
+    dconn=peer.connect('sanad-room-'+code,{metadata:{name:nm||T.name}});
+    dconn.on('data',onData);
+    dconn.on('error',function(){});
+    dconn.on('close',function(){if(!dead&&!leaving)fail(T.gone)});
+    dconn.on('open',function(){
+      send({t:'hello',name:nm||T.name});
+      /* repeat it in case the first one landed before she had the link open */
+      setTimeout(function(){if(!dead&&!routed)send({t:'hello',name:nm||T.name})},2500);
     });
-    peer.on('error',function(err){
-      var ty=err&&err.type;
-      if(ty==='peer-unavailable')return fail(T.none);
-      if(ty==='network'||ty==='server-error'||ty==='socket-error')return fail(T.net);
-      fail(T.fail);
-    });
-  })(s);
+    setTimeout(function(){if(!dead&&!routed)fail(T.fail)},15000);
+  });
+  peer.on('error',function(err){
+    var ty=err&&err.type;
+    if(ty==='peer-unavailable')return fail(T.none);
+    if(ty==='network'||ty==='server-error'||ty==='socket-error')return fail(T.net);
+    fail(T.fail);
+  });
+}
+/* direct path: one peer-to-peer call, nothing in the middle and no monthly limit */
+function startCall(){
+  if(dead||usingAgora)return;
+  if(call){try{call.close()}catch(e){}call=null}
+  var nm=($('name').value||'').trim();
+  call=peer.call('sanad-room-'+code,stream,{metadata:{name:nm||T.name}});
+  if(!call){askRelay();return}
+  call.on('stream',function(rs){
+    if(usingAgora||dead)return;
+    var f=$('far');
+    if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
+    status(T.live);
+  });
+  call.on('error',function(){askRelay()});
+  var pc=call.peerConnection;
+  if(pc){
+    var t0=Date.now();
+    var iv=setInterval(function(){
+      if(dead||usingAgora){clearInterval(iv);return}
+      var st=pc.iceConnectionState;
+      if(st==='connected'||st==='completed'){clearInterval(iv);status(T.live);return}
+      if(st==='failed'){clearInterval(iv);askRelay();return}
+      if(Date.now()-t0>7000){clearInterval(iv);if(st!=='connected'&&st!=='completed')askRelay()}
+    },800);
+  }
+}
+/* the direct path did not come up: ask her for the relay and wait for it */
+var asked=0;
+function askRelay(){
+  if(dead||usingAgora)return;
+  asked++;
+  if(asked>2){fail(T.fail);return}
+  status(T.wait);
+  send({t:'p2p-fail'});
+  setTimeout(function(){
+    if(dead||usingAgora)return;
+    if(asked>=2)fail(T.fail);else askRelay();
+  },7000);
 }
 $('go').onclick=join;
 $('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
 
 
-/* ---- agora media path (relay-capable) ---- */
+/* ---- relay path ----
+   Joined only when the teacher says the direct path is not available, or the room is big.
+   Here the student watches and listens and publishes nothing, unless she lets this one
+   student speak. */
 var AGORA_APP_ID='c3bf8f5376844bc8b575bb82b3eee5ab';
 var AGORA_TOKEN_URL=(function(){
   var h=location.hostname;
@@ -215,18 +253,24 @@ function agBox(){
   }
   return agSlot;
 }
-function agoraStart(stream2,nm){
-  if(!window.AgoraRTC||agClient||dead)return;
+function joinRelay(publish){
+  usingAgora=true;
+  var c0=call;call=null;
+  setTimeout(function(){try{if(c0)c0.close()}catch(e){}},400);
+  if(agClient){if(publish)publishMine();return}
+  if(!window.AgoraRTC){fail(T.fail);return}
+  status(T.wait);
   agUid=100000+Math.floor(Math.random()*800000);
   var ch='sanad-room-'+code;
   fetch(AGORA_TOKEN_URL+'?channel='+encodeURIComponent(ch)+'&uid='+agUid+'&role=host',{cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error('token '+r.status);return r.json()})
     .then(function(tk){
-      if(dead)return;
+      if(dead)return null;
       var c=window.AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
       agClient=c;
-      c.on('user-published',function(user,mt){window.__snAgLog=(window.__snAgLog||[]);window.__snAgLog.push('pub:'+mt+':'+user.uid);
+      c.on('user-published',function(user,mt){
         c.subscribe(user,mt).then(function(){
+          if(dead)return;
           if(mt==='audio'){try{if(user.audioTrack)user.audioTrack.play()}catch(e){};return}
           if(mt==='video'){
             var b=agBox();
@@ -238,35 +282,69 @@ function agoraStart(stream2,nm){
               b.appendChild(nd);
               try{user.videoTrack.play(nd);agVideo=user.videoTrack}catch(e){window.__snAgErr='play:'+String(e)}
               status(T.live);usingAgora=true;
-              try{if(call){call.close();call=null}}catch(e){}
             }
           }
         }).catch(function(){});
       });
-      c.on('user-unpublished',function(user,mt){window.__snAgLog=(window.__snAgLog||[]);window.__snAgLog.push('unpub:'+mt+':'+user.uid)});
       return c.join(AGORA_APP_ID,ch,tk.token,agUid).then(function(){
         if(dead)return null;
         send({t:'uid',uid:agUid});
-        var at=stream2.getAudioTracks()[0],vt=stream2.getVideoTracks()[0],tracks=[];
-        try{if(at)tracks.push(window.AgoraRTC.createCustomAudioTrack({mediaStreamTrack:at}))}catch(e){}
-        try{if(vt)tracks.push(window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt}))}catch(e){}
-        agTracks=tracks;
-        if(tracks.length)return c.publish(tracks);
+        if(publish)return publishMine();
         return null;
       });
     })
-    .catch(function(){});
+    .catch(function(e){
+      window.__snAgErr='join:'+String(e&&e.message||e);
+      if(!dead)fail(T.fail);
+    });
+}
+/* nothing is published until she lets this student speak */
+function publishMine(){
+  if(!agClient||agTracks)return;
+  var at=stream&&stream.getAudioTracks()[0],vt=stream&&stream.getVideoTracks()[0],tracks=[];
+  try{if(at)tracks.push(window.AgoraRTC.createCustomAudioTrack({mediaStreamTrack:at}))}catch(e){}
+  try{if(vt)tracks.push(window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt,
+    encoderConfig:{width:640,height:360,frameRate:15,bitrateMin:200000,bitrateMax:600000}}))}catch(e){}
+  agTracks=tracks;
+  if(tracks.length)agClient.publish(tracks).catch(function(e){window.__snAgErr='pub:'+String(e&&e.message||e)});
+}
+function unpublishMine(){
+  try{if(agClient&&agTracks)agClient.unpublish(agTracks)}catch(e){}
+  try{if(agTracks)agTracks.forEach(function(t){try{t.stop();t.close()}catch(e){}})}catch(e){}
+  agTracks=null;
+}
+function speakBadge(on){
+  var b=document.getElementById('spk');
+  if(!on){if(b)b.remove();return}
+  if(b)return;
+  b=document.createElement('div');b.id='spk';
+  b.style.cssText='position:absolute;top:44px;left:8px;right:8px;text-align:center;font:700 14px system-ui,sans-serif;color:#052e16;background:#86efac;border-radius:999px;padding:6px 12px;z-index:5';
+  b.textContent=T.speakOn;
+  var st=$('stage');if(st)st.appendChild(b);
 }
 function agoraStopLocal(){
   try{if(agClient)agClient.leave()}catch(e){}
   try{if(agTracks)agTracks.forEach(function(t){try{t.stop();t.close()}catch(e){}})}catch(e){}
-  agClient=null;agTracks=null;
+  agClient=null;agTracks=null;speakBadge(false);
 }
 
 var dconn=null,handUp=false,fbuf=null;
 function send(o){try{if(dconn&&dconn.open)dconn.send(o)}catch(e){}}
 function onData(m){
   if(!m||!m.t)return;
+  if(m.t==='route'){
+    routed=true;
+    if(m.path==='agora'){joinRelay(false);return}
+    usingAgora=false;
+    if(!call)startCall();
+    return;
+  }
+  if(m.t==='speak'){
+    if(m.on){speakBadge(true);status(T.speakOn);if(agClient)publishMine();else joinRelay(true)}
+    else{speakBadge(false);status(T.live);unpublishMine()}
+    send({t:'speak-ack',on:!!m.on});
+    return;
+  }
   if(m.t==='mute'){
     if(m.on){muted=true;stream&&stream.getAudioTracks().forEach(function(t){t.enabled=false});
       var b=document.getElementById('m');b.classList.add('off');b.textContent='🔇';
@@ -311,7 +389,7 @@ $('vclose').onclick=function(){document.getElementById('viewer').classList.add('
 $('m').onclick=function(){if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(function(t){t.enabled=!muted});this.classList.toggle('off',muted);this.textContent=muted?'🔇':'🎤'};
 $('c').onclick=function(){if(!stream)return;camOff=!camOff;stream.getVideoTracks().forEach(function(t){t.enabled=!camOff});this.classList.toggle('off',camOff);this.textContent=camOff?'🚫':'📷'};
 $('f').onclick=function(){var s=$('stage');if(document.fullscreenElement){document.exitFullscreen().catch(function(){})}else if(s.requestFullscreen)s.requestFullscreen().catch(function(){})};
-$('x').onclick=function(){dead=true;stopAll();$('call').classList.remove('on');$('card').classList.remove('hide');say(T.gone);$('retry').classList.remove('hide');$('go').classList.add('hide')};
+$('x').onclick=function(){dead=true;leaving=true;stopAll();$('call').classList.remove('on');$('card').classList.remove('hide');say(T.gone);$('retry').classList.remove('hide');$('go').classList.add('hide')};
 addEventListener('beforeunload',stopAll);
 })();
 </script>

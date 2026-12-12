@@ -38,11 +38,13 @@ var X=AR?{
   errNoPeer:'المتصفح ده مش حامل مكتبة الاتصال. حدّثي الصفحة.',
   tip:'نصيحة: شاركي نافذة سند نفسها في «مشاركة الشاشة» عشان الطالب يشوف السبورة والألعاب.',
   panel:'الطلاب', chat:'الشات', share2:'مشاركة كتاب أو صورة', send:'إرسال', noChat:'مفيش رسايل لسه', handUp:'رافع إيده', muted:'المايك مقفول', mute:'اقفلي مايك', unmute:'افتحي مايك',
+  speakOn:'\u{1F399} اسمحي له يتكلم', speakOff:'\u{1F507} اقفلي مايكه',
+  bigNote:'غرفة كبيرة: الطلاب بيشوفوك ويسمعوك، ومحدش بيبعت كاميرا ولا مايك غير لما تسمحي له.',
   fileBig:'الملف كبير. أقصى حجم ١٥ ميجا.', fileSent:'اتبعت للطلاب', fileNone:'اختاري ملف صورة أو PDF', fileOpen:'افتحي', sending:'بتبعت…',
   you2:'إنتي', noStud:'لسه مفيش طالب في الغرفة', react:'تفاعل',
   phones:'استخدمي سماعة أو هيدفون أثناء الحصة، عشان صوتك ما يرجعش للطالب تاني.',
   only3:'الأفضل ٣ طلاب أو أقل في الغرفة الواحدة.',
-  full:'الغرفة وصلت للحد الأقصى (٦).',
+  full:'الغرفة وصلت للحد الأقصى.',
   leave:'الطالب خرج من الحصة', net:'الاتصال بالطالب ضعيف…'
 }:{
   tile:'Lesson room',
@@ -75,11 +77,13 @@ var X=AR?{
   errNoPeer:'The connection library did not load. Reload the page.',
   tip:'Tip: in Share screen pick the Sanad window itself, so the student sees the whiteboard and games.',
   panel:'Students', chat:'Chat', share2:'Share a book or image', send:'Send', noChat:'No messages yet', handUp:'Hand raised', muted:'Mic off', mute:'Mute', unmute:'Unmute',
+  speakOn:'\u{1F399} Let them speak', speakOff:'\u{1F507} Stop their mic',
+  bigNote:'Big room: the students see and hear you, and nobody sends camera or mic unless you allow it.',
   fileBig:'That file is too big. 15 MB max.', fileSent:'Sent to the students', fileNone:'Pick an image or a PDF', fileOpen:'Open', sending:'Sending…',
   you2:'You', noStud:'No student in the room yet', react:'React',
   phones:'Use headphones during the lesson so your own voice does not come back through the student.',
   only3:'Three students or fewer work best in one room.',
-  full:'The room is full (6).',
+  full:'The room is full.',
   leave:'The student left the lesson', net:'Connection to the student is weak…'
 };
 function $(s,r){return (r||document).querySelector(s)}
@@ -294,13 +298,20 @@ function lockPanel(){
 
 /* ---- config ---- */
 var CODE_ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-var MAX_STUDENTS=6;
+/* two media paths, one room and one link. The direct path is free and has no monthly
+   limit, so it carries an ordinary small class. The relay is only started when a direct
+   connection does not come up within P2P_GRACE, or when the room outgrows P2P_MAX. */
+var P2P_MAX=6;        /* students the direct path carries before the room relays */
+var P2P_GRACE=5000;   /* ms a direct connection gets before we stop waiting for it */
+var MAX_STUDENTS=100; /* relay cap: she sends one stream and the students only watch */
+var AG_TEACHER_UID=1001;
 var BASE_URL=(function(){var p=location.pathname.replace(/[^\/]*$/,'');return location.origin+p})();
-var iceExtra=[];
+var iceExtra=[],icePolicy=null;
+function iceStored(){try{var e=JSON.parse(localStorage.getItem('sn.room.ice')||'null');return (e&&!e.length)?e:null}catch(e){return null}}
 function iceServers(){
   var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
   if(iceExtra.length)s=s.concat(iceExtra);
-  try{var extra=JSON.parse(localStorage.getItem('sn.room.ice')||'null');if(extra&&extra.length)s=s.concat(extra)}catch(e){}
+  var extra=iceStored();if(extra&&extra.length)s=s.concat(extra);
   return s;
 }
 /* relay servers come from turn.json next to the app, so they reach every teacher
@@ -308,12 +319,18 @@ function iceServers(){
 function loadIce(){
   return fetch('turn.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(cfg){
     if(!cfg)return;
+    if(cfg.transportPolicy)icePolicy=cfg.transportPolicy;
     if(cfg.iceServers&&cfg.iceServers.length){iceExtra=cfg.iceServers;return}
     if(cfg.url)return fetch(cfg.url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(a){if(a&&a.length)iceExtra=a}).catch(function(){});
   }).catch(function(){});
 }
+/* transportPolicy:'relay' is the escape hatch for a network where direct connections are
+   blocked; normally unset, so the browser uses the free direct path */
 function peerOpts(){
-  return {debug:0, config:{iceServers:iceServers(), sdpSemantics:'unified-plan', bundlePolicy:'max-bundle'}};
+  var st=iceStored(),pol=icePolicy||(st&&st.transportPolicy)||null;
+  var cfg={iceServers:iceServers(), sdpSemantics:'unified-plan', bundlePolicy:'max-bundle'};
+  if(pol==='relay')cfg.iceTransportPolicy='relay';
+  return {debug:0, config:cfg};
 }
 function makeCode(){
   var a=new Uint8Array(6);crypto.getRandomValues(a);var s='';
@@ -405,7 +422,6 @@ function startRoom(dur,body,go,stream){
       showDock();
       paintReady();
       showReadyCard();
-      agoraStart();
     });
     peer.on('call',onIncoming);
     peer.on('connection',onDataConn);
@@ -439,19 +455,36 @@ function getMedia(){
 function ensureStudent(id,name){
   if(!room)return null;
   var st=room.students[id];
-  if(!st){st=room.students[id]={name:name||X.student,call:null,stream:null,conn:null,hand:false,muted:false};paintPanel()}
+  if(!st){st=room.students[id]={id:id,name:name||X.student,call:null,stream:null,conn:null,hand:false,muted:false,path:'p2p',speak:false};paintPanel()}
   else if(name)st.name=name;
   return st;
+}
+/* which media path this student gets: direct while the class is small, relay when it is not */
+function pickPath(existing){
+  if(room&&room.big)return 'agora';
+  return existing>=P2P_MAX?'agora':'p2p';
 }
 function onDataConn(conn){
   if(!room)return;
   var nm=(conn.metadata&&conn.metadata.name)||X.student;
+  var existing=Object.keys(room.students).length;
+  if(existing>=MAX_STUDENTS){try{conn.close()}catch(e){};toast(X.full);return}
   var st=ensureStudent(conn.peer,nm);
   if(!st)return;
   st.conn=conn;
+  st.path=pickPath(existing);
   conn.on('data',function(d){handleMsg(conn.peer,d)});
   conn.on('close',function(){if(st)st.conn=null;paintPanel()});
   conn.on('error',function(){});
+  /* the student starts no media until it hears this, so both sides pick the same path */
+  var tell=function(){
+    if(!room||!st||!st.conn||!st.conn.open)return;
+    sendTo(st.id,{t:'route',path:st.path,role:st.path==='agora'?'audience':'full',cap:MAX_STUDENTS});
+  };
+  tell();
+  try{conn.on('open',tell)}catch(e){}
+  [250,700,1500].forEach(function(ms){setTimeout(tell,ms)});
+  if(st.path==='agora')goRelay('cap');
   paintPanel();
 }
 function sendTo(id,obj){
@@ -479,6 +512,12 @@ function handleMsg(id,d){
     }
     return;
   }
+  if(d.t==='hello'){
+    sendTo(id,{t:'route',path:st.path,role:st.path==='agora'?'audience':'full',cap:MAX_STUDENTS});
+    return;
+  }
+  if(d.t==='p2p-fail'){relayStudent(id);return}
+  if(d.t==='speak-ack'){st.speak=!!d.on;paintPanel();return}
   if(d.t==='hand'){st.hand=!!d.up;paintPanel();toast((st.name||X.student)+' '+(st.hand?('✋ '+X.handUp):'—'));return}
   if(d.t==='react'){toast((st.name||X.student)+' '+d.e);return}
   if(d.t==='chat'){addChat(st.name||X.student,d.text,false);return}
@@ -486,19 +525,102 @@ function handleMsg(id,d){
 function onIncoming(call){
   if(!room)return;
   var ids=Object.keys(room.students);
-  if(ids.length>=MAX_STUDENTS){try{call.close()}catch(e){};toast(X.full);return}
+  if(ids.length>MAX_STUDENTS){try{call.close()}catch(e){};toast(X.full);return}
   var name=(call.metadata&&call.metadata.name)||X.student;
+  var st=ensureStudent(call.peer,name);if(!st)return;
+  /* a student on the relay must not also pull a direct stream from her phone */
+  if(st.path==='agora'||room.big||(!st.conn&&ids.length>P2P_MAX)){
+    try{call.answer()}catch(e){}
+    setTimeout(function(){try{call.close()}catch(e){}},600);
+    return;
+  }
   var send=room.screen&&room.disp?screenStream():room.stream;
   call.answer(send);
-  var st=ensureStudent(call.peer,name);if(!st)return;st.call=call;
-  call.on('stream',function(s){var st=room&&room.students[call.peer];if(!st)return;st.stream=s;paintDock();syncKids();joinAlert(st.name||name);paintPanel()});
+  st.call=call;
+  st.path='p2p';
+  call.on('stream',function(s){
+    var s2=room&&room.students[call.peer];if(!s2)return;
+    s2.stream=s;s2.p2pOk=true;
+    paintDock();syncKids();joinAlert(s2.name||name);paintPanel();
+  });
   call.on('close',function(){
     var s2=room&&room.students[call.peer];
-    if(s2&&s2.conn&&s2.conn.open){s2.call=null;paintDock();syncKids();paintPanel();return}
+    if(!s2)return;
+    s2.call=null;
+    if(s2.conn&&s2.conn.open){paintDock();syncKids();paintPanel();return}
     dropStudent(call.peer,true);
   });
-  call.on('error',function(){dropStudent(call.peer,true)});
+  call.on('error',function(){
+    var s2=room&&room.students[call.peer];
+    if(s2&&s2.conn&&s2.conn.open){relayStudent(call.peer);return}
+    dropStudent(call.peer,true);
+  });
+  setTimeout(function(){
+    try{
+      var pc=call.peerConnection;if(!pc||!pc.getSenders)return;
+      pc.getSenders().forEach(function(sn){
+        if(!sn.track)return;
+        try{
+          var pr=sn.getParameters();
+          pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];
+          pr.encodings[0].maxBitrate=sn.track.kind==='video'?600000:64000;
+          sn.setParameters(pr);
+        }catch(e){}
+      });
+    }catch(e){}
+  },400);
+  watchP2P(call,st);
   paintDock();
+}
+/* the direct path gets P2P_GRACE to come up; if it does not, that student moves to the relay */
+function watchP2P(call,st){
+  var pc=call.peerConnection;if(!pc||!st)return;
+  var t0=Date.now(),strikes=0;
+  var iv=setInterval(function(){
+    if(!room||!st||st.call!==call){clearInterval(iv);return}
+    var s=pc.iceConnectionState;
+    if(s==='connected'||s==='completed'){st.p2pOk=true;clearInterval(iv);return}
+    if(s==='failed'){clearInterval(iv);relayStudent(st.id);return}
+    if(s==='disconnected'){if(++strikes>=5){clearInterval(iv);relayStudent(st.id)};return}
+    if(Date.now()-t0>P2P_GRACE){clearInterval(iv);if(!st.stream)relayStudent(st.id)}
+  },400);
+}
+/* move one student to the relay without dropping them out of the room */
+function relayStudent(id){
+  if(!room)return;
+  var st=room.students[id];if(!st||st.path==='agora')return;
+  st.path='agora';st.p2pOk=false;
+  sendTo(id,{t:'route',path:'agora',role:'audience',mid:1,cap:MAX_STUDENTS});
+  var c=st.call;st.call=null;
+  setTimeout(function(){try{if(c)c.close()}catch(e){}},700);
+  st.stream=null;
+  paintDock();syncKids();paintPanel();
+  goRelay('fail');
+}
+/* the room outgrew the direct path, or a student could not connect directly */
+function goRelay(why){
+  if(!room)return;
+  if(why==='cap'){
+    room.big=true;
+    Object.keys(room.students).forEach(function(id){
+      var st=room.students[id];if(!st||st.path==='agora')return;
+      st.path='agora';st.p2pOk=false;st.stream=null;
+      sendTo(id,{t:'route',path:'agora',role:'audience',mid:1,cap:MAX_STUDENTS});
+      var c=st.call;st.call=null;
+      setTimeout(function(){try{if(c)c.close()}catch(e){}},900);
+    });
+    paintDock();syncKids();paintPanel();
+  }
+  agoraEnsure().then(function(ok){
+    if(ok||!room)return;
+    /* the relay is unreachable: put them back on the direct path and let them try again */
+    Object.keys(room.students).forEach(function(id){
+      var st=room.students[id];if(!st||st.path!=='agora')return;
+      st.path='p2p';st.stream=null;
+      sendTo(id,{t:'route',path:'p2p',retry:1});
+    });
+    paintPanel();
+  });
 }
 function dropStudent(id,announce){
   if(!room||!room.students[id])return;
@@ -771,6 +893,11 @@ function paintPanel(){
   var cnt=H('div','',ids.length+(AR?' في الغرفة':' in the room'));
   cnt.style.cssText='font-size:12px;color:#6b7280;margin-bottom:8px';
   body.appendChild(cnt);
+  if(room.big){
+    var bn=H('div','',X.bigNote);
+    bn.style.cssText='font-size:12px;line-height:1.7;color:#14553f;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:8px;margin-bottom:10px';
+    body.appendChild(bn);
+  }
   var palette=['#14553f','#1d4ed8','#b45309','#7c3aed','#be123c','#0f766e'];
   ids.forEach(function(id,i){
     var st=room.students[id];
@@ -786,7 +913,15 @@ function paintPanel(){
     var mb=H('button','',(st.muted?'\u{1F507} ':'\u{1F3A4} ')+(st.muted?X.unmute:X.mute));mb.type='button';
     mb.style.cssText='border:1px solid '+(st.muted?'#fcd34d':'#cbd5e1')+';background:'+(st.muted?'#fef3c7':'#fff')+';color:#14553f;border-radius:999px;padding:7px 12px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap';
     mb.onclick=function(){st.muted=!st.muted;sendTo(id,{t:'mute',on:st.muted});paintPanel()};
-    r.appendChild(av);r.appendChild(mid);r.appendChild(mb);body.appendChild(r);
+    r.appendChild(av);r.appendChild(mid);r.appendChild(mb);
+    /* on the relay path she hears nobody by default, so give her a one-tap way in */
+    if(st.path==='agora'){
+      var sp=H('button','',st.speak?X.speakOff:X.speakOn);sp.type='button';
+      sp.style.cssText='border:1px solid '+(st.speak?'#86efac':'#cbd5e1')+';background:'+(st.speak?'#dcfce7':'#fff')+';color:#14553f;border-radius:999px;padding:7px 12px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap';
+      sp.onclick=function(){grantSpeak(id)};
+      r.appendChild(sp);
+    }
+    body.appendChild(r);
   });
 }
 function addChat(who,text,mine){
@@ -898,6 +1033,7 @@ function toggleMic(b){
   if(!room)return;
   room.muted=!room.muted;
   room.stream.getAudioTracks().forEach(function(t){t.enabled=!room.muted});
+  try{if(room.agAudio&&room.agAudio.setEnabled)room.agAudio.setEnabled(!room.muted)}catch(e){}
   if(b){b.style.opacity=room.muted?'.45':'1';b.textContent=room.muted?'\u{1F507}':'\u{1F3A4}'}paintDock();
 }
 function toggleCam(b){
@@ -905,6 +1041,7 @@ function toggleCam(b){
   if(room.screen){toast(X.sharing);return}
   room.camOff=!room.camOff;
   room.stream.getVideoTracks().forEach(function(t){t.enabled=!room.camOff});
+  try{if(room.agCam&&room.agCam.setEnabled)room.agCam.setEnabled(!room.camOff)}catch(e){}
   if(b){b.style.opacity=room.camOff?'.45':'1';b.textContent=room.camOff?'\u{1F6AB}':'\u{1F4F7}'}paintDock();
 }
 function toggleShare(b){
@@ -958,6 +1095,7 @@ function endRoom(){
   try{agoraStop()}catch(e){}
   try{room.peer.destroy()}catch(e){}
   room=null;if(dock){dock.remove();dock=null}if(panelEl){panelEl.remove();panelEl=null}
+  uidToPeer={};agPending={};
   try{document.body.style.overflow=''}catch(e){}
   if(window.__snRoomGuard){clearInterval(window.__snRoomGuard);window.__snRoomGuard=null}
   snLessonFlag(false);snSharingFlag(false);snFullShare(false);snWarnOff();snMarkShow(false);snMarkDrop();snNotesLock(false);
@@ -965,7 +1103,11 @@ function endRoom(){
   toast(AR?'اتقفلت الغرفة':'Room closed');
 }
 
-/* ---- agora media path (relay-capable) ---- */
+/* ---- relay media path (Agora) ----
+   Only started when a direct connection failed or the room outgrew P2P_MAX, so an
+   ordinary small lesson never touches it and never spends a minute of the allowance.
+   On this path she publishes once and the students only watch; one student at a time
+   can be let in to publish their own camera and mic. */
 var AGORA_APP_ID='c3bf8f5376844bc8b575bb82b3eee5ab';
 var AGORA_TOKEN_URL=(function(){
   var h=location.hostname;
@@ -990,11 +1132,25 @@ function agCell(peerId){
   }
   return slot;
 }
-function agoraStart(){
-  if(!window.AgoraRTC||!room||room.ag)return;
-  var ch='sanad-room-'+room.code, uid=1001;
-  agoraToken(ch,uid,'host').then(function(tk){
-    if(!room)return;
+/* one camera + one mic out, sized for a phone uplink: 640x360 at 15 fps */
+function agTracksFor(stream){
+  var out={audio:null,video:null};
+  try{var at=stream.getAudioTracks()[0];
+    if(at)out.audio=window.AgoraRTC.createCustomAudioTrack({mediaStreamTrack:at})}catch(e){}
+  try{var vt=stream.getVideoTracks()[0];
+    if(vt)out.video=window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt,
+      encoderConfig:{width:640,height:360,frameRate:15,bitrateMin:200000,bitrateMax:600000}})}catch(e){}
+  return out;
+}
+/* join the relay and publish her camera and mic once. Idempotent. */
+function agoraEnsure(){
+  if(!room)return Promise.resolve(false);
+  if(room.agReady)return Promise.resolve(true);
+  if(room.agP)return room.agP;
+  if(!window.AgoraRTC)return Promise.resolve(false);
+  var ch='sanad-room-'+room.code;
+  var p=agoraToken(ch,AG_TEACHER_UID,'host').then(function(tk){
+    if(!room)throw new Error('closed');
     var c=window.AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
     room.ag=c;
     c.on('user-published',function(user,mt){
@@ -1007,32 +1163,40 @@ function agoraStart(){
           var slot=agCell(pid);
           if(slot&&user.videoTrack){try{slot.innerHTML='';user.videoTrack.play(slot)}catch(e){}}
           var st=room.students[pid];
-          if(st){st.agoraVideo=true;try{if(st.call){st.call.close();st.call=null}}catch(e){}}
+          if(st){st.agoraVideo=true;paintDock()}
         }
       }).catch(function(){});
     });
     c.on('user-unpublished',function(user,mt){
       var pid=uidToPeer[user.uid],st=room&&room.students[pid];
-      if(st&&mt==='video'){st.agoraVideo=false}
+      if(st&&mt==='video'){st.agoraVideo=false;paintDock()}
     });
     c.on('user-left',function(user){
-      var pid=uidToPeer[user.uid];
-      if(pid&&room&&room.students[pid]){room.students[pid].agoraVideo=false}
+      var pid=uidToPeer[user.uid],st=room&&room.students[pid];
+      if(st){st.agoraVideo=false;st.speak=false;paintPanel()}
     });
-    return c.join(AGORA_APP_ID,ch,tk.token,uid).then(function(){
-      if(!room)return;
-      var at=room.stream.getAudioTracks()[0], vt=room.stream.getVideoTracks()[0], tracks=[];
-      try{if(at)tracks.push(window.AgoraRTC.createCustomAudioTrack({mediaStreamTrack:at}))}catch(e){}
-      try{if(vt)tracks.push(window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt}))}catch(e){}
-      room.agTracks=tracks;
-      room.agCam=tracks.filter(function(t){return t.trackMediaType==='video'})[0]||null;
-      if(!tracks.length)return null;
-      return c.publish(tracks).catch(function(e){window.__snAgErr='pub:'+(e&&e.message||e)});
-    });
-  }).catch(function(){});
+    return c.join(AGORA_APP_ID,ch,tk.token,AG_TEACHER_UID);
+  }).then(function(){
+    if(!room)return false;
+    var tr=agTracksFor(room.stream);
+    room.agTracks=[tr.audio,tr.video].filter(Boolean);
+    room.agCam=tr.video;room.agAudio=tr.audio;
+    if(!room.agTracks.length)return null;
+    return room.ag.publish(room.agTracks).catch(function(e){window.__snAgErr='pub:'+(e&&e.message||e)});
+  }).then(function(){
+    if(!room)return false;
+    room.agReady=true;room.agP=null;window.__snAgPub='host-ok';
+    return true;
+  }).catch(function(e){
+    window.__snAgErr='join:'+(e&&e.message||e);
+    if(room){room.agP=null;room.agReady=false;try{if(room.ag)room.ag.leave()}catch(x){}room.ag=null}
+    return false;
+  });
+  room.agP=p;
+  return p;
 }
 function agoraShare(on,ds){
-  var c=room&&room.ag;if(!c)return;
+  var c=room&&room.ag;if(!c||!room.agReady)return;
   if(on){
     var vt=ds&&ds.getVideoTracks()[0];if(!vt)return;
     try{
@@ -1046,16 +1210,57 @@ function agoraShare(on,ds){
     if(room.agScreen){try{c.unpublish(room.agScreen);room.agScreen.stop();room.agScreen.close()}catch(e){};room.agScreen=null}
     var vt2=room&&room.stream.getVideoTracks()[0];
     if(vt2&&!room.camOff){try{
-      var nt=window.AgoraRTC.createCustomVideoTrack({mediaStreamTrack:vt2});
-      room.agCam=nt;
-      c.publish(nt).catch(function(e){window.__snAgErr='recam:'+(e&&e.message||e)});
+      var tr=agTracksFor(room.stream);
+      room.agCam=tr.video;
+      if(tr.video)c.publish(tr.video).catch(function(e){window.__snAgErr='recam:'+(e&&e.message||e)});
     }catch(e){}}
   }
 }
+/* let one student publish their own camera and mic, and close the previous one */
+function grantSpeak(id){
+  if(!room)return;
+  var target=room.students[id];if(!target)return;
+  var on=!target.speak;
+  Object.keys(room.students).forEach(function(k){
+    var st=room.students[k];
+    if(k!==id&&st&&st.speak){st.speak=false;sendTo(k,{t:'speak',on:false})}
+  });
+  target.speak=on;
+  sendTo(id,{t:'speak',on:on});
+  if(on)agoraEnsure();
+  paintPanel();paintDock();
+}
+/* diagnostics: which path each student is on and what the direct path actually selected */
+window.__snRoom=function(){
+  try{
+    var out={code:room&&room.code,big:!!(room&&room.big),count:room?Object.keys(room.students).length:0,students:{}};
+    Object.keys((room&&room.students)||{}).forEach(function(id){
+      var st=room.students[id],o={path:st.path,p2pOk:!!st.p2pOk,speak:!!st.speak,hand:!!st.hand,conn:!!(st.conn&&st.conn.open)};
+      var pc=st.call&&st.call.peerConnection;
+      if(pc){
+        o.ice=pc.iceConnectionState;
+        try{pc.getStats().then(function(r){
+          var cand={},pair=null;
+          r.forEach(function(x){if(/candidate$/.test(x.type))cand[x.id]=x;if(x.type==='candidate-pair'&&(x.selected||x.state==='succeeded'))pair=x});
+          if(pair){
+            var l=cand[pair.localCandidateId]||{},rr=cand[pair.remoteCandidateId]||{};
+            window.__snPairs=window.__snPairs||{};
+            window.__snPairs[id]={local:l.candidateType||'?',remote:rr.candidateType||'?',protocol:l.protocol||'?',relay:(l.candidateType==='relay'||rr.candidateType==='relay')};
+          }
+        }).catch(function(){})}catch(e){}
+      }
+      out.students[id]=o;
+    });
+    out.pairs=window.__snPairs||{};
+    return out;
+  }catch(e){return {err:String(e)}}
+};
 window.__snAg=function(){
   try{
-    return {ag:!!(room&&room.ag),pub:(room&&room.agTracks?room.agTracks.length:0),screen:!!(room&&room.agScreen),
-      students:room?Object.keys(room.students):[],uids:uidToPeer,pending:Object.keys(agPending),
+    return {ag:!!(room&&room.ag),ready:!!(room&&room.agReady),pub:(room&&room.agTracks?room.agTracks.length:0),screen:!!(room&&room.agScreen),
+      big:!!(room&&room.big),students:room?Object.keys(room.students):[],
+      paths:room?Object.keys(room.students).map(function(k){return k+':'+room.students[k].path+':'+(room.students[k].p2pOk?'ok':'-')}):[],
+      uids:uidToPeer,pending:Object.keys(agPending),
       remote:room&&room.ag&&room.ag.remoteUsers?room.ag.remoteUsers.map(function(u){return {uid:u.uid,hasVideo:!!u.hasVideo,hasAudio:!!u.hasAudio}}):[]};
   }catch(e){return {err:String(e)}}
 };
@@ -1064,9 +1269,10 @@ function agoraStop(){
   try{if(room.ag){room.ag.leave()}}catch(e){}
   try{if(room.agTracks)room.agTracks.forEach(function(t){try{t.stop();t.close()}catch(e){}})}catch(e){}
   try{if(room.agScreen){room.agScreen.stop();room.agScreen.close()}}catch(e){}
-  room.ag=null;room.agTracks=null;room.agScreen=null;
+  room.ag=null;room.agTracks=null;room.agScreen=null;room.agCam=null;room.agAudio=null;
+  room.agReady=false;room.agP=null;
+  uidToPeer={};agPending={};
 }
-
 /* ---- home tile ---- */
 function home(){
   var h=$('.tt-home');if(!h)return;
