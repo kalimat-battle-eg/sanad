@@ -84,6 +84,16 @@ var X=AR?{
 };
 function $(s,r){return (r||document).querySelector(s)}
 function H(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+/* ---- notes must never be reachable or visible to a student ---- */
+function snHideNotes(){
+  try{if(window.nw&&!window.nw.closed){window.nw.close()}}catch(e){}
+  try{var f=document.querySelector('.sn-nf');if(f){f.style.display='none';f.setAttribute('aria-hidden','true')}}catch(e){}
+}
+function snLessonFlag(on){try{document.body.classList.toggle('sn-lesson',!!on)}catch(e){}}
+function snSharingFlag(on){try{document.body.classList.toggle('sn-sharing',!!on)}catch(e){}}
+(function(){try{var s=document.createElement('style');s.id='sn-notes-guard';
+  s.textContent='body.sn-lesson .sn-nf,body.sn-sharing .sn-nf{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important}';
+  (document.head||document.documentElement).appendChild(s)}catch(e){}})();
 var tt=null;function toast(m){var e=H('div','sn-toast sn-toast2',m);document.body.appendChild(e);clearTimeout(tt);setTimeout(function(){e.remove()},2600)}
 
 /* ---- licence gate (same rule as the other tools) ---- */
@@ -400,6 +410,7 @@ function layoutStage(){
 window.addEventListener('resize',function(){try{layoutStage()}catch(e){}});
 
 function showDock(){
+  snLessonFlag(true);snHideNotes();
   if(dock)return;
   var d=H('div','sn-room-stage');d.dir=AR?'rtl':'ltr';
   d.style.cssText='position:fixed;inset:0;z-index:2147482900;background:#0b1220;color:#fff;display:flex;flex-direction:column;font:15px system-ui,sans-serif';
@@ -494,12 +505,13 @@ function openTools(){
 }
 function openToolAndShare(tile){
   var shareP=null;
+  snHideNotes();
   if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&!room.screen){
     try{shareP=navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15},width:{ideal:1920}},audio:false})}catch(e){}
   }
   if(shareP&&shareP.then){
     shareP.then(function(ds){
-      room.disp=ds;room.screen=true;
+      room.disp=ds;room.screen=true;snSharingFlag(true);
       var vt=ds.getVideoTracks()[0];
       if(vt)vt.onended=function(){if(dock)stopShare(null)};
       eachCall(function(pc){var snd=pc.getSenders().filter(function(s){return s.track&&s.track.kind==='video'})[0];if(snd)try{snd.replaceTrack(vt)}catch(e){}});
@@ -757,8 +769,9 @@ function toggleShare(b){
   if(!room)return;
   if(room.screen)return stopShare(b);
   if(!navigator.mediaDevices.getDisplayMedia){toast(X.errMedia);return}
+  snHideNotes();
   navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15},width:{ideal:1920}},audio:false}).then(function(ds){
-    room.disp=ds;room.screen=true;
+    room.disp=ds;room.screen=true;snSharingFlag(true);
     var vt=ds.getVideoTracks()[0];
     if(vt)vt.onended=function(){stopShare(b)};
     eachCall(function(pc){
@@ -767,11 +780,11 @@ function toggleShare(b){
     });
     b.textContent='⏹ '+X.stopshare;b.style.background='#14553f';
     paintDock();toast(X.tip);
-  }).catch(function(){toast(X.errMedia)});
+  }).catch(function(){snSharingFlag(false);toast(X.errMedia)});
 }
 function stopShare(b){
   if(!room||!room.screen)return;
-  room.screen=false;
+  room.screen=false;snSharingFlag(false);
   var vt=room.stream.getVideoTracks()[0];
   eachCall(function(pc){
     var snd=pc.getSenders().filter(function(s){return s.track&&s.track.kind==='video'})[0];
@@ -799,6 +812,7 @@ function endRoom(){
   room=null;if(dock){dock.remove();dock=null}if(panelEl){panelEl.remove();panelEl=null}
   try{document.body.style.overflow=''}catch(e){}
   if(window.__snRoomGuard){clearInterval(window.__snRoomGuard);window.__snRoomGuard=null}
+  snLessonFlag(false);snSharingFlag(false);
   toast(AR?'اتقفلت الغرفة':'Room closed');
 }
 
