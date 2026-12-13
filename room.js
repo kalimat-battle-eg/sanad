@@ -40,6 +40,8 @@ var X=AR?{
   panel:'الطلاب', chat:'الشات', share2:'مشاركة كتاب أو صورة', send:'إرسال', noChat:'مفيش رسايل لسه', handUp:'رافع إيده', muted:'المايك مقفول', mute:'اقفلي مايك', unmute:'افتحي مايك',
   speakOn:'\u{1F399} اسمحي له يتكلم', speakOff:'\u{1F507} اقفلي مايكه',
   bigNote:'غرفة كبيرة: الطلاب بيشوفوك ويسمعوك، ومحدش بيبعت كاميرا ولا مايك غير لما تسمحي له.',
+  treeNote:'الفصل الكبير بيوصل من غير أي دقايق مدفوعة: إنتي بتبعتي البث لشوية طلاب، وكل واحد فيهم بيوصّله لشوية كمان. محدش بياخد كاميرا ولا مايك غير لما تسمحي له.',
+  treeWho:'بيوصّلوا البث', treeDeep:'أقصى مسافة',
   fileBig:'الملف كبير. أقصى حجم ١٥ ميجا.', fileSent:'اتبعت للطلاب', fileNone:'اختاري ملف صورة أو PDF', fileOpen:'افتحي', sending:'بتبعت…',
   you2:'إنتي', noStud:'لسه مفيش طالب في الغرفة', react:'تفاعل',
   phones:'استخدمي سماعة أو هيدفون أثناء الحصة، عشان صوتك ما يرجعش للطالب تاني.',
@@ -79,6 +81,8 @@ var X=AR?{
   panel:'Students', chat:'Chat', share2:'Share a book or image', send:'Send', noChat:'No messages yet', handUp:'Hand raised', muted:'Mic off', mute:'Mute', unmute:'Unmute',
   speakOn:'\u{1F399} Let them speak', speakOff:'\u{1F507} Stop their mic',
   bigNote:'Big room: the students see and hear you, and nobody sends camera or mic unless you allow it.',
+  treeNote:'A large class costs nothing: you send your stream to a few students, and each of them passes it on to a few more. Nobody sends camera or mic unless you allow it.',
+  treeWho:'Passing it on', treeDeep:'Deepest hop',
   fileBig:'That file is too big. 15 MB max.', fileSent:'Sent to the students', fileNone:'Pick an image or a PDF', fileOpen:'Open', sending:'Sending…',
   you2:'You', noStud:'No student in the room yet', react:'React',
   phones:'Use headphones during the lesson so your own voice does not come back through the student.',
@@ -301,9 +305,18 @@ var CODE_ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 /* two media paths, one room and one link. The direct path is free and has no monthly
    limit, so it carries an ordinary small class. The relay is only started when a direct
    connection does not come up within P2P_GRACE, or when the room outgrows P2P_MAX. */
-var P2P_MAX=6;        /* students the direct path carries before the room relays */
+var P2P_MAX=6;        /* students the direct path carries before the room spreads out */
 var P2P_GRACE=5000;   /* ms a direct connection gets before we stop waiting for it */
-var MAX_STUDENTS=100; /* relay cap: she sends one stream and the students only watch */
+var MAX_STUDENTS=300; /* sanity guard only: the room has no class-size limit of its own */
+/* the spread: she sends her one stream to a few students, and each of them passes the
+   same stream on to a few more. It costs nothing, it is not metered, and it does not run
+   out, so a teacher can open lesson after lesson all day. */
+var TREE_ROOT_FAN=3;     /* students the teacher sends her stream to directly */
+var TREE_FAN=4;          /* students each relaying student passes the stream on to */
+var TREE_DEPTH=5;        /* how many hops deep the spread may go */
+var TREE_VIDEO=350000;   /* per-link video cap on the spread, bits per second */
+var TREE_AUDIO=48000;    /* per-link audio cap on the spread */
+var TREE_TRIES=2;        /* re-connections tried before a student goes to the relay */
 var AG_TEACHER_UID=1001;
 var BASE_URL=(function(){var p=location.pathname.replace(/[^\/]*$/,'');return location.origin+p})();
 var iceExtra=[],icePolicy=null;
@@ -473,8 +486,8 @@ function p2pCount(exceptId){
   return n;
 }
 function pickPath(exceptId){
-  if(room&&room.big)return 'agora';
-  return p2pCount(exceptId)>=P2P_MAX?'agora':'p2p';
+  if(room&&room.big)return 'tree';
+  return p2pCount(exceptId)>=P2P_MAX?'tree':'p2p';
 }
 function onDataConn(conn){
   if(!room)return;
@@ -485,18 +498,19 @@ function onDataConn(conn){
   if(!st)return;
   st.conn=conn;
   st.path=pickPath(conn.peer);
+  if(st.path==='tree'&&!room.big)goTree();
   conn.on('data',function(d){handleMsg(conn.peer,d)});
   conn.on('close',function(){if(st)st.conn=null;paintPanel()});
   conn.on('error',function(){});
   /* the student starts no media until it hears this, so both sides pick the same path */
   var tell=function(){
     if(!room||!st||!st.conn||!st.conn.open)return;
+    if(st.path==='tree'){treeJoin(st);return}
     sendTo(st.id,{t:'route',path:st.path,role:st.path==='agora'?'audience':'full',cap:MAX_STUDENTS});
   };
   tell();
   try{conn.on('open',tell)}catch(e){}
   [250,700,1500].forEach(function(ms){setTimeout(tell,ms)});
-  if(st.path==='agora')goRelay('cap');
   paintPanel();
 }
 function sendTo(id,obj){
@@ -528,7 +542,9 @@ function handleMsg(id,d){
     sendTo(id,{t:'route',path:st.path,role:st.path==='agora'?'audience':'full',cap:MAX_STUDENTS});
     return;
   }
-  if(d.t==='p2p-fail'){relayStudent(id);return}
+  if(d.t==='p2p-fail'){treeRetry(id);return}
+  if(d.t==='tree-fail'){treeRetry(id);return}
+  if(d.t==='tree-ok'){st.treeOk=true;clearTimeout(st.treeTimer);paintPanel();return}
   if(d.t==='speak-ack'){st.speak=!!d.on;paintPanel();return}
   if(d.t==='hand'){st.hand=!!d.up;paintPanel();toast((st.name||X.student)+' '+(st.hand?('✋ '+X.handUp):'—'));return}
   if(d.t==='react'){toast((st.name||X.student)+' '+d.e);return}
@@ -541,7 +557,7 @@ function onIncoming(call){
   var name=(call.metadata&&call.metadata.name)||X.student;
   var st=ensureStudent(call.peer,name);if(!st)return;
   /* a student on the relay must not also pull a direct stream from her phone */
-  if(st.path==='agora'||room.big||(!st.conn&&pickPath(call.peer)==='agora')){
+  if(st.path==='agora'||st.path==='tree'||room.big||(!st.conn&&pickPath(call.peer)!=='p2p')){
     try{call.answer()}catch(e){}
     setTimeout(function(){try{call.close()}catch(e){}},600);
     return;
@@ -597,6 +613,152 @@ function watchP2P(call,st){
     if(Date.now()-t0>P2P_GRACE){clearInterval(iv);relayStudent(st.id)}
   },400);
 }
+/* ---- the spread (free, unmetered, any class size) ----
+   One stream, passed student to student. The teacher's own upload only carries her
+   first few students; from there each student that receives the stream passes the very
+   same stream on. Nothing is re-encoded, so a hop costs the sender exactly one copy.
+   A link that will not come up is repaired by moving that student under another parent;
+   a student who still cannot get in after TREE_TRIES goes to the relay, exactly as before. */
+function treeKids(id){
+  var n=0;
+  if(!room)return 0;
+  Object.keys(room.students).forEach(function(k){
+    var s=room.students[k];
+    if(s&&s.parent===id)n++;
+  });
+  return n;
+}
+function treePick(exceptId){
+  if(!room)return null;
+  var best=null;
+  if(treeKids('teacher')<TREE_ROOT_FAN)best={parent:'teacher',depth:1,n:treeKids('teacher')};
+  Object.keys(room.students).forEach(function(k){
+    if(k===exceptId)return;
+    var s=room.students[k];
+    if(!s||!s.parent||s.path!=='tree'||!s.treeOk)return;
+    var d=s.depth||1;
+    if(d>=TREE_DEPTH)return;
+    var n=treeKids(k);
+    if(n>=TREE_FAN)return;
+    if(!best||d<best.depth||(d===best.depth&&n<best.n))best={parent:k,depth:d+1,n:n};
+  });
+  return best;
+}
+/* put one student into the spread and tell it who is sending to it */
+function treeJoin(st){
+  if(!room||!st||st.path!=='tree')return;
+  if(!st.parent){
+    var p=treePick(st.id);
+    if(!p){treeToRelay(st.id);return}
+    st.parent=p.parent;st.depth=p.depth;
+  }
+  if(st.conn&&st.conn.open)sendTo(st.id,{t:'tree',parent:st.parent,depth:st.depth,root:st.parent==='teacher'});
+  if(!st.linkSent){
+    st.linkSent=true;
+    if(st.parent==='teacher')treeCall(st.id);
+    else if(st.conn&&st.conn.open)sendTo(st.parent,{t:'child',id:st.id});
+  }
+  if(!st.treeTimer)st.treeTimer=setTimeout(function(){
+    if(!room||!st||st.treeOk)return;
+    treeRetry(st.id);
+  },25000);
+  paintPanel();
+}
+/* the teacher's own link to one of her first students */
+function treeCall(id){
+  if(!room)return;
+  var st=room.students[id];
+  if(!st||st.parent!=='teacher'||st.call)return;
+  var send=room.screen&&room.disp?screenStream():room.stream;
+  var c=null;
+  try{c=room.peer.call(id,send,{metadata:{relay:1,name:st.name}})}catch(e){}
+  if(!c)return;
+  st.call=c;
+  c.on('close',function(){
+    if(!room||!st||st.call!==c)return;
+    st.call=null;st.treeOk=false;
+    if(st.conn&&st.conn.open)treeRetry(id);
+    else dropStudent(id,true);
+  });
+  c.on('error',function(){if(room&&st&&st.call===c)treeRetry(id)});
+  capSender(c,TREE_VIDEO,TREE_AUDIO);
+  watchTree(c,st);
+}
+function capSender(call,video,audio){
+  setTimeout(function(){
+    try{
+      var pc=call&&call.peerConnection;if(!pc||!pc.getSenders)return;
+      pc.getSenders().forEach(function(sn){
+        if(!sn.track)return;
+        try{
+          var pr=sn.getParameters();
+          pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];
+          pr.encodings[0].maxBitrate=sn.track.kind==='video'?video:audio;
+          sn.setParameters(pr);
+        }catch(e){}
+      });
+    }catch(e){}
+  },400);
+}
+/* a spread link is only trusted once ICE is actually connected */
+function watchTree(call,st){
+  var pc=call&&call.peerConnection;if(!pc||!st)return;
+  var t0=Date.now(),strikes=0;
+  var iv=setInterval(function(){
+    if(!room||!st||st.call!==call){clearInterval(iv);return}
+    var s=pc.iceConnectionState;
+    if(s==='connected'||s==='completed'){clearInterval(iv);return}
+    if(s==='failed'){clearInterval(iv);treeRetry(st.id);return}
+    if(s==='disconnected'){if(++strikes>=5){clearInterval(iv);treeRetry(st.id)};return}
+    if(Date.now()-t0>12000){clearInterval(iv);treeRetry(st.id)}
+  },800);
+}
+/* move one student under another parent, and only then consider the paid relay */
+function treeRetry(id){
+  if(!room)return;
+  var st=room.students[id];if(!st)return;
+  clearTimeout(st.treeTimer);st.treeTimer=null;
+  st.tries=(st.tries||0)+1;
+  if(st.tries>TREE_TRIES){treeToRelay(id);return}
+  var c=st.call;st.call=null;st.treeOk=false;st.linkSent=false;
+  if(c)setTimeout(function(){try{c.close()}catch(e){}},500);
+  /* its own students must not be left hanging under it */
+  var kids=Object.keys(room.students).filter(function(k){return room.students[k].parent===id});
+  kids.forEach(function(k){
+    var ks=room.students[k];if(!ks)return;
+    ks.parent=null;ks.treeOk=false;ks.linkSent=false;ks.tries=(ks.tries||0)+1;
+    setTimeout(function(){treeJoin(ks)},400);
+  });
+  st.parent=null;
+  setTimeout(function(){treeJoin(st)},600);
+  paintPanel();
+}
+function treeToRelay(id){
+  if(!room)return;
+  var st=room.students[id];if(!st||st.path==='agora')return;
+  st.path='agora';st.parent=null;st.treeOk=false;
+  clearTimeout(st.treeTimer);st.treeTimer=null;
+  sendTo(id,{t:'route',path:'agora',role:'audience',mid:1,cap:MAX_STUDENTS});
+  var c=st.call;st.call=null;
+  setTimeout(function(){try{if(c)c.close()}catch(e){}},700);
+  paintDock();syncKids();paintPanel();
+  goRelay('fail');
+}
+/* the room outgrew the direct path: the students already connected stay exactly where
+   they are and become the top of the spread */
+function goTree(){
+  if(!room||room.big)return;
+  room.big=true;
+  Object.keys(room.students).forEach(function(id){
+    var st=room.students[id];
+    if(!st||st.path!=='p2p')return;
+    st.path='tree';
+    if(!st.parent){st.parent='teacher';st.depth=1}
+    st.treeOk=!!st.call;
+  });
+  paintDock();syncKids();paintPanel();
+}
+
 /* move one student to the relay without dropping them out of the room */
 function relayStudent(id){
   if(!room)return;
@@ -613,15 +775,7 @@ function relayStudent(id){
 function goRelay(why){
   if(!room)return;
   if(why==='cap'){
-    room.big=true;
-    Object.keys(room.students).forEach(function(id){
-      var st=room.students[id];if(!st||st.path==='agora')return;
-      st.path='agora';st.p2pOk=false;st.stream=null;
-      sendTo(id,{t:'route',path:'agora',role:'audience',mid:1,cap:MAX_STUDENTS});
-      var c=st.call;st.call=null;
-      setTimeout(function(){try{if(c)c.close()}catch(e){}},900);
-    });
-    paintDock();syncKids();paintPanel();
+    goTree();
   }
   agoraEnsure().then(function(ok){
     if(ok||!room)return;
@@ -637,6 +791,10 @@ function goRelay(why){
 function dropStudent(id,announce){
   if(!room||!room.students[id])return;
   var nm=room.students[id].name;
+  Object.keys(room.students).forEach(function(k){
+    var ks=room.students[k];
+    if(ks&&ks.parent===id){ks.parent=null;ks.treeOk=false;ks.linkSent=false;setTimeout(function(){treeJoin(ks)},400)}
+  });
   try{if(room.students[id].conn)room.students[id].conn.close()}catch(e){}
   delete room.students[id];
   if(announce)toast(nm+' '+X.left);
@@ -906,9 +1064,14 @@ function paintPanel(){
   cnt.style.cssText='font-size:12px;color:#6b7280;margin-bottom:8px';
   body.appendChild(cnt);
   if(room.big){
-    var bn=H('div','',X.bigNote);
-    bn.style.cssText='font-size:12px;line-height:1.7;color:#14553f;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:8px;margin-bottom:10px';
+    var bn=H('div','',X.treeNote);
+    bn.style.cssText='font-size:12px;line-height:1.7;color:#14553f;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:8px;margin-bottom:6px';
     body.appendChild(bn);
+    var relayers=ids.filter(function(k){return treeKids(k)>0}).length;
+    var deepest=0;ids.forEach(function(k){var d=room.students[k].depth||0;if(d>deepest)deepest=d});
+    var sum=H('div','',X.treeWho+': '+relayers+' · '+X.treeDeep+': '+deepest);
+    sum.style.cssText='font-size:12px;color:#6b7280;margin-bottom:10px';
+    body.appendChild(sum);
   }
   var palette=['#14553f','#1d4ed8','#b45309','#7c3aed','#be123c','#0f766e'];
   ids.forEach(function(id,i){
@@ -1247,7 +1410,8 @@ window.__snRoom=function(){
   try{
     var out={code:room&&room.code,big:!!(room&&room.big),count:room?Object.keys(room.students).length:0,students:{}};
     Object.keys((room&&room.students)||{}).forEach(function(id){
-      var st=room.students[id],o={path:st.path,p2pOk:!!st.p2pOk,speak:!!st.speak,hand:!!st.hand,conn:!!(st.conn&&st.conn.open)};
+      var st=room.students[id],o={path:st.path,p2pOk:!!st.p2pOk,speak:!!st.speak,hand:!!st.hand,conn:!!(st.conn&&st.conn.open),
+        parent:st.parent||null,depth:st.depth||0,treeOk:!!st.treeOk,kids:treeKids(id),tries:st.tries||0};
       var pc=st.call&&st.call.peerConnection;
       if(pc){
         o.ice=pc.iceConnectionState;

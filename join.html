@@ -101,7 +101,7 @@ function say(t){var e=$('err');if(!t){e.classList.add('hide');e.textContent='';r
 function status(t){$('stat').textContent=t||''}
 if(!code){say(T.off);$('go').disabled=true}
 $('name').placeholder=T.name;
-function stopAll(){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+function stopAll(){try{stopKids()}catch(e){}try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
   try{if(typeof agoraStopLocal==='function')agoraStopLocal()}catch(e){}try{if(call)call.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}}
 function fail(msg){dead=true;status('');$('call').classList.remove('on');$('card').classList.remove('hide');say(msg);$('retry').classList.remove('hide');$('go').classList.add('hide')}
 /* transportPolicy:'relay' is the escape hatch for a network where direct connections are
@@ -158,7 +158,7 @@ function join(){
   p.catch(function(e){failMedia(e)});
   loadIce().then(function(){return p}).then(function(s){joinNow(s)}).catch(function(e){failMedia(e)});
 }
-var routed=false,leaving=false;
+var routed=false,leaving=false,routeTimer=null;
 function joinNow(s){
   dead=false;say('');$('retry').classList.add('hide');$('go').disabled=true;
   status(T.wait);$('card').classList.add('hide');$('call').classList.add('on');
@@ -167,8 +167,11 @@ function joinNow(s){
   peer=new Peer(undefined,ice(servers()));
   peer.on('open',function(){
     if(dead)return;
-    /* try the free direct path at once; she can still move this student to the relay */
-    startCall();
+    /* the media link opens when she says which one: direct to her while the class is
+       small, or from another student once the room spreads out. The fallback below
+       keeps the old behaviour if her answer is lost on the way. */
+    clearTimeout(routeTimer);
+    routeTimer=setTimeout(function(){if(!dead&&!routed&&!treeOn&&!call)startCall()},6000);
     dconn=peer.connect('sanad-room-'+code,{metadata:{name:nm||T.name}});
     dconn.on('data',onData);
     dconn.on('error',function(){});
@@ -180,6 +183,7 @@ function joinNow(s){
     });
     setTimeout(function(){if(!dead&&!routed)fail(T.fail)},15000);
   });
+  peer.on('call',onIncomingCall);
   peer.on('error',function(err){
     var ty=err&&err.type;
     if(ty==='peer-unavailable')return fail(T.none);
@@ -196,6 +200,7 @@ function startCall(){
   if(!call){askRelay();return}
   call.on('stream',function(rs){
     if(usingAgora||dead)return;
+    relayStream=rs;
     var f=$('far');
     if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
     status(T.live);
@@ -232,6 +237,83 @@ function askRelay(){
 $('go').onclick=join;
 $('retry').onclick=function(){stopAll();$('go').classList.remove('hide');$('retry').classList.add('hide');say('');join()};
 
+
+/* ---- the spread ----
+   One stream passed student to student. If she names another student as the sender, the
+   media arrives from that student and this one passes the very same stream on to the
+   students she names next. Nothing is published here; the student only receives and, if
+   asked, passes it on. */
+var relayStream=null,treeOn=false,treeParent=null,pendingKids=[],treeTimer=null,kidCalls=[];
+function onIncomingCall(c){
+  if(dead)return;
+  try{c.answer()}catch(e){return}
+  c.on('stream',function(rs){
+    if(dead||!rs)return;
+    relayStream=rs;
+    var f=$('far');
+    if(f.srcObject!==rs){f.srcObject=rs;try{f.play().catch(function(){})}catch(e){}}
+    clearTimeout(treeTimer);treeTimer=null;
+    status(T.live);
+    send({t:'tree-ok'});
+    flushKids();
+  });
+  c.on('close',function(){if(!dead&&treeOn)treeFail()});
+  c.on('error',function(){if(!dead&&treeOn)treeFail()});
+  var pc=c.peerConnection;
+  if(pc){
+    var t0=Date.now();
+    var iv=setInterval(function(){
+      if(dead||!treeOn||relayStream){clearInterval(iv);return}
+      var s=pc.iceConnectionState;
+      if(s==='connected'||s==='completed'){clearInterval(iv);return}
+      if(s==='failed'){clearInterval(iv);treeFail();return}
+      if(Date.now()-t0>20000){clearInterval(iv);treeFail()}
+    },900);
+  }
+}
+function treeFail(){
+  if(dead||!treeOn)return;
+  treeOn=false;relayStream=null;treeParent=null;
+  clearTimeout(treeTimer);treeTimer=null;
+  stopKids();
+  status(T.wait);
+  send({t:'tree-fail'});
+}
+function stopKids(){
+  kidCalls.forEach(function(c){try{c.close()}catch(e){}});
+  kidCalls=[];pendingKids=[];kidIds={};
+}
+var kidIds={};
+function flushKids(){
+  if(!relayStream||!peer)return;
+  var list=pendingKids;pendingKids=[];
+  list.forEach(function(id){
+    if(kidIds[id])return;
+    kidIds[id]=true;
+    var c=null;
+    try{c=peer.call(id,relayStream,{metadata:{relay:1}})}catch(e){}
+    if(c){kidCalls.push(c);c.on('close',function(){});c.on('error',function(){})}
+  });
+}
+/* she let this student speak: it publishes to the relay and keeps watching the spread */
+function relayPublish(){
+  if(agClient){publishMine();return}
+  agUid=100000+Math.floor(Math.random()*800000);
+  var ch='sanad-room-'+code;
+  fetch(AGORA_TOKEN_URL+'?channel='+encodeURIComponent(ch)+'&uid='+agUid+'&role=host',{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('token '+r.status);return r.json()})
+    .then(function(tk){
+      if(dead)return null;
+      var c=window.AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
+      agClient=c;
+      return c.join(AGORA_APP_ID,ch,tk.token,agUid).then(function(){
+        if(dead)return null;
+        send({t:'uid',uid:agUid});
+        return publishMine();
+      });
+    })
+    .catch(function(){});
+}
 
 /* ---- relay path ----
    Joined only when the teacher says the direct path is not available, or the room is big.
@@ -336,14 +418,24 @@ function send(o){try{if(dconn&&dconn.open)dconn.send(o)}catch(e){}}
 function onData(m){
   if(!m||!m.t)return;
   if(m.t==='route'){
-    routed=true;
-    if(m.path==='agora'){joinRelay(false);return}
-    usingAgora=false;
+    routed=true;clearTimeout(routeTimer);
+    if(m.path==='agora'){treeOn=false;joinRelay(false);return}
+    /* the spread: her media arrives from another student, so this one does not call her */
+    if(m.path==='tree'){usingAgora=false;return}
+    usingAgora=false;treeOn=false;
     if(!call)startCall();
     return;
   }
+  if(m.t==='tree'){
+    routed=true;treeOn=true;treeParent=m.parent;clearTimeout(routeTimer);
+    if(!relayStream)status(T.wait);
+    clearTimeout(treeTimer);
+    treeTimer=setTimeout(function(){if(!dead&&treeOn&&!relayStream)treeFail()},25000);
+    return;
+  }
+  if(m.t==='child'){pendingKids.push(m.id);flushKids();return}
   if(m.t==='speak'){
-    if(m.on){speakBadge(true);status(T.speakOn);if(agClient)publishMine();else joinRelay(true)}
+    if(m.on){speakBadge(true);status(T.speakOn);if(agClient)publishMine();else if(treeOn)relayPublish();else joinRelay(true)}
     else{speakBadge(false);status(T.live);unpublishMine()}
     send({t:'speak-ack',on:!!m.on});
     return;
