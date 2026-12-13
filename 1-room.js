@@ -42,6 +42,9 @@ var X=AR?{
   bigNote:'غرفة كبيرة: الطلاب بيشوفوك ويسمعوك، ومحدش بيبعت كاميرا ولا مايك غير لما تسمحي له.',
   treeNote:'الفصل الكبير بيوصل من غير أي دقايق مدفوعة: إنتي بتبعتي البث لشوية طلاب، وكل واحد فيهم بيوصّله لشوية كمان. محدش بياخد كاميرا ولا مايك غير لما تسمحي له.',
   treeWho:'بيوصّلوا البث', treeDeep:'أقصى مسافة',
+  relayOne:'⚠️ طالب واحد مش قادر يوصل له البث من غير الخدمة المدفوعة، وبيتحسب من باقة أجورا',
+  relayN:'⚠️ {n} طلاب مش قادرين يوصل لهم البث من غير الخدمة المدفوعة، وبيتحسبوا من باقة أجورا',
+  onRelay:'على الخدمة المدفوعة',
   fileBig:'الملف كبير. أقصى حجم ١٥ ميجا.', fileSent:'اتبعت للطلاب', fileNone:'اختاري ملف صورة أو PDF', fileOpen:'افتحي', sending:'بتبعت…',
   you2:'إنتي', noStud:'لسه مفيش طالب في الغرفة', react:'تفاعل',
   phones:'استخدمي سماعة أو هيدفون أثناء الحصة، عشان صوتك ما يرجعش للطالب تاني.',
@@ -83,6 +86,9 @@ var X=AR?{
   bigNote:'Big room: the students see and hear you, and nobody sends camera or mic unless you allow it.',
   treeNote:'A large class costs nothing: you send your stream to a few students, and each of them passes it on to a few more. Nobody sends camera or mic unless you allow it.',
   treeWho:'Passing it on', treeDeep:'Deepest hop',
+  relayOne:'⚠️ One student could not get the stream without the paid relay, and is using Agora minutes',
+  relayN:'⚠️ {n} students could not get the stream without the paid relay, and are using Agora minutes',
+  onRelay:'On the paid relay',
   fileBig:'That file is too big. 15 MB max.', fileSent:'Sent to the students', fileNone:'Pick an image or a PDF', fileOpen:'Open', sending:'Sending…',
   you2:'You', noStud:'No student in the room yet', react:'React',
   phones:'Use headphones during the lesson so your own voice does not come back through the student.',
@@ -511,7 +517,7 @@ function onDataConn(conn){
   tell();
   try{conn.on('open',tell)}catch(e){}
   [250,700,1500].forEach(function(ms){setTimeout(tell,ms)});
-  paintPanel();
+  paintPanelSoon();paintDock();
 }
 function sendTo(id,obj){
   if(!room)return false;
@@ -544,7 +550,7 @@ function handleMsg(id,d){
   }
   if(d.t==='p2p-fail'){treeRetry(id);return}
   if(d.t==='tree-fail'){treeRetry(id);return}
-  if(d.t==='tree-ok'){st.treeOk=true;clearTimeout(st.treeTimer);paintPanel();return}
+  if(d.t==='tree-ok'){st.treeOk=true;clearTimeout(st.treeTimer);paintPanelSoon();return}
   if(d.t==='speak-ack'){st.speak=!!d.on;paintPanel();return}
   if(d.t==='hand'){st.hand=!!d.up;paintPanel();toast((st.name||X.student)+' '+(st.hand?('✋ '+X.handUp):'—'));return}
   if(d.t==='react'){toast((st.name||X.student)+' '+d.e);return}
@@ -662,7 +668,7 @@ function treeJoin(st){
     if(!room||!st||st.treeOk)return;
     treeRetry(st.id);
   },25000);
-  paintPanel();
+  paintPanelSoon();
 }
 /* the teacher's own link to one of her first students */
 function treeCall(id){
@@ -736,6 +742,7 @@ function treeRetry(id){
 function treeToRelay(id){
   if(!room)return;
   var st=room.students[id];if(!st||st.path==='agora')return;
+  toast(X.relayOne);
   st.path='agora';st.parent=null;st.treeOk=false;
   clearTimeout(st.treeTimer);st.treeTimer=null;
   sendTo(id,{t:'route',path:'agora',role:'audience',mid:1,cap:MAX_STUDENTS});
@@ -956,8 +963,34 @@ function openToolAndShare(tile){
     }).catch(function(){openTool()});
   } else {openTool()}
 }
+var paintPend=null;
+function paintPanelSoon(){
+  if(paintPend)return;
+  paintPend=setTimeout(function(){paintPend=null;try{paintPanel()}catch(e){}},350);
+}
+function relayCount(){
+  if(!room)return 0;
+  var n=0;
+  Object.keys(room.students).forEach(function(k){
+    var st=room.students[k];if(st&&st.path==='agora')n++;
+  });
+  return n;
+}
+function paintRelayBar(){
+  if(!dock||!room)return;
+  var n=relayCount();
+  var b=dock.querySelector('.sn-room-relay');
+  if(!n){if(b)b.remove();return}
+  if(!b){
+    b=H('div','sn-room-relay');
+    b.style.cssText='position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#1f2937;border-radius:12px;padding:7px 14px;font:800 13px system-ui,sans-serif;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:92vw;text-align:center;line-height:1.6';
+    dock.appendChild(b);
+  }
+  b.textContent=(n===1?X.relayOne:X.relayN.replace('{n}',n));
+}
 function paintDock(){
   if(!dock||!room)return;
+  paintRelayBar();
   var n=Object.keys(room.students).length;
   var c=$('.sn-room-count',dock);if(c)c.textContent=n===0?X.n0:(n===1?X.n1:(n+' '+X.nN));
   var pv=$('.sn-room-prev',dock);
@@ -1082,7 +1115,7 @@ function paintPanel(){
     var mid=H('div','');mid.style.cssText='flex:1;min-width:0';
     var nm=H('div','',(st.name||X.student)+(st.hand?' ✋':''));
     nm.style.cssText='font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:'+(st.hand?'#b45309':'#111827');
-    var sub=H('div','',st.hand?X.handUp:(st.muted?X.muted:(AR?'متصل':'Connected')));
+    var sub=H('div','',st.hand?X.handUp:(st.muted?X.muted:(st.path==='agora'?X.onRelay:(AR?'متصل':'Connected'))));
     sub.style.cssText='font-size:12px;color:#6b7280;margin-top:2px';
     mid.appendChild(nm);mid.appendChild(sub);
     var mb=H('button','',(st.muted?'\u{1F507} ':'\u{1F3A4} ')+(st.muted?X.unmute:X.mute));mb.type='button';
