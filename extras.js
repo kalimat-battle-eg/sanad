@@ -242,6 +242,7 @@ function newClass(){
 
 /* ---- 5) Quran games world: own file, loaded on first open ---- */
 var qBusy=false;
+var QURAN_ENTRY=false; /* flip to true to reveal the games world */
 function qEntryCss(){if(document.getElementById('snq-entry-css'))return;var st=document.createElement('style');st.id='snq-entry-css';
  st.textContent='.sn-qentry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border:0;border-radius:18px;background:linear-gradient(150deg,#0d6b4a,#0a4d36);box-shadow:0 8px 22px rgba(10,77,54,.28);cursor:pointer;font-family:inherit;text-align:start;color:#f7e7b0}'+
  '.sn-qentry .sn-qe-ic{font-size:28px;line-height:1}'+'.sn-qentry .sn-qe-t{display:flex;flex-direction:column;gap:2px}'+
@@ -266,7 +267,7 @@ function home(){
     tile('\u{1F465}',X.lists,gated(openLists));tile('\u{1F0CF}',X.cards,gated(openCards));tile('\u{1F4DD}',X.notes,notesTap);
   }
   var app=h.parentNode;
-  if(app&&!app.querySelector('.sn-qentry')){
+  if(QURAN_ENTRY&&app&&!app.querySelector('.sn-qentry')){
     qEntryCss();
     var qe=H('button','sn-qentry');qe.type='button';
     qe.appendChild(H('span','sn-qe-ic','\u{1F4D6}'));
