@@ -239,6 +239,25 @@ function newClass(){
   p.then(function(){ncBusy=false;toast('\u2705 '+X.newdone)});
 }
 
+
+/* ---- 5) Quran games world: own file, loaded on first open ---- */
+var qBusy=false;
+function qEntryCss(){if(document.getElementById('snq-entry-css'))return;var st=document.createElement('style');st.id='snq-entry-css';
+ st.textContent='.sn-qentry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border:0;border-radius:18px;background:linear-gradient(150deg,#0d6b4a,#0a4d36);box-shadow:0 8px 22px rgba(10,77,54,.28);cursor:pointer;font-family:inherit;text-align:start;color:#f7e7b0}'+
+ '.sn-qentry .sn-qe-ic{font-size:28px;line-height:1}'+'.sn-qentry .sn-qe-t{display:flex;flex-direction:column;gap:2px}'+
+ '.sn-qentry b{font-size:19px;color:#f7e7b0}'+'.sn-qentry small{font-size:13px;color:#d9cfae}'+
+ '.sn-qentry .sn-qe-arrow{margin-inline-start:auto;font-size:22px;color:#d4af37}';
+ document.head.appendChild(st)}
+function openQuran(){
+  qEntryCss();
+  if(window.SNQ){window.SNQ.world();return}
+  if(qBusy)return;qBusy=true;
+  var s=document.createElement('script');s.src='quran.js?v=1';s.async=true;
+  s.onload=function(){qBusy=false;if(window.SNQ)window.SNQ.world();else toast(AR?'مش قادر أفتح عالم الألعاب':'Could not open the games world')};
+  s.onerror=function(){qBusy=false;toast(AR?'مش قادر أحمّل عالم الألعاب دلوقتي. جرّبي تاني.':'Could not load the games world. Try again.')};
+  document.head.appendChild(s);
+}
+
 /* ---- home integration ---- */
 function home(){
   var h=$('.tt-home');if(!h){return}
@@ -247,6 +266,15 @@ function home(){
     tile('\u{1F465}',X.lists,gated(openLists));tile('\u{1F0CF}',X.cards,gated(openCards));tile('\u{1F4DD}',X.notes,notesTap);
   }
   var app=h.parentNode;
+  if(app&&!app.querySelector('.sn-qentry')){
+    qEntryCss();
+    var qe=H('button','sn-qentry');qe.type='button';
+    qe.appendChild(H('span','sn-qe-ic','\u{1F4D6}'));
+    var qt=H('span','sn-qe-t');qt.appendChild(H('b','',AR?'عالم ألعاب القرآن':'Quran games world'));qt.appendChild(H('small','',AR?'اثنتا عشرة لعبة لمعلّمي القرآن':'Twelve games for Quran teachers'));qe.appendChild(qt);
+    qe.appendChild(H('span','sn-qe-arrow',AR?'\u2039':'\u203A'));
+    qe.onclick=gated(openQuran);
+    app.insertBefore(qe,h);
+  }
   if(app&&!app.querySelector('.sn-newc')){var b=H('button','sn-newc',X.newc);b.type='button';b.onclick=newClass;var anchor=$('.tt-row',app)||$('.tt-modes',app);if(anchor&&anchor.parentNode===app)app.insertBefore(b,anchor.nextSibling);else app.insertBefore(b,h)}
   var act=$('.tt-modes button.tt-on');var allMode=!act||/\u0643\u0644 \u0627\u0644\u0623\u062f\u0648\u0627\u062a|All tools/i.test(act.textContent);
   $$('.sn-xt',h).forEach(function(t){t.style.display=allMode?'':'none'})
