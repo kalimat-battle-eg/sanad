@@ -10,10 +10,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--em2);color:#f6f1e2;
  font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
-#stage{position:fixed;top:0;left:0;right:0;height:64vh;overflow:hidden}
+#app{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 #stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 38%,rgba(2,20,15,.55) 100%);mix-blend-mode:multiply}
 canvas{display:block;width:100%;height:100%}
-.vig{position:fixed;inset:0;pointer-events:none;
+.vig{position:absolute;inset:0;z-index:2;pointer-events:none;
  background:radial-gradient(120% 90% at 50% 40%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
 .flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
  background:radial-gradient(120% 90% at 50% 50%,rgba(214,63,63,0) 40%,rgba(214,63,63,.55) 100%)}
@@ -26,12 +27,19 @@ canvas{display:block;width:100%;height:100%}
 .chip b{color:var(--gold2);font-weight:700}
 .hearts{letter-spacing:2px;color:#e8879b}
 #hudRight{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#qwrap{position:fixed;left:0;right:0;top:64vh;bottom:104px;padding:0 12px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;pointer-events:none}
-#tray{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 12px);
- display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:linear-gradient(180deg,rgba(4,26,20,0),rgba(4,26,20,.92) 22%)}
+#lvlChip{flex-direction:column;gap:0;align-items:flex-start;line-height:1.35}
+#lvlSurah{font-size:11px;color:#cfe0d2}
+#qwrap{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
+ padding:6px 12px 0;min-height:clamp(104px,18vh,162px);min-height:clamp(104px,18dvh,162px);pointer-events:none}
+#qwrap>*{flex:0 0 auto;max-width:100%}
+#tray{flex:0 0 auto;display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:8px;
+ padding:8px 10px calc(env(safe-area-inset-bottom) + 12px);
+ max-height:min(54vh,420px);max-height:min(54dvh,420px);overflow-y:auto;overscroll-behavior:contain;
+ background:linear-gradient(180deg,rgba(4,26,20,0),rgba(4,26,20,.92) 22%)}
 .plate{appearance:none;border:1.5px solid rgba(212,175,55,.75);border-radius:14px;background:linear-gradient(180deg,#123f32,#08251d);
- color:#fff8e1;font-family:"SNQAya","Noto Naskh Arabic",serif;font-size:15px;line-height:1.9;padding:10px 6px;
- min-height:68px;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07)}
+ color:#fff8e1;font-family:"SNQAya","Noto Naskh Arabic",serif;font-size:clamp(12px,3.5vw,15px);line-height:1.85;padding:8px 5px;
+ min-height:clamp(50px,8.2vh,68px);max-height:clamp(62px,15vh,120px);max-height:clamp(62px,15dvh,120px);overflow:hidden;
+ display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07)}
 .plate:active{transform:scale(.97)}
 .plate.ok{background:linear-gradient(180deg,#2fbf8f,#12795c);border-color:#f2dc8c;box-shadow:0 0 22px rgba(242,220,140,.55)}
 .plate.no{background:linear-gradient(180deg,#a33,#611);border-color:#ff9a9a}
@@ -39,14 +47,24 @@ canvas{display:block;width:100%;height:100%}
 .plate.shake{animation:shk .28s 2}
 #ask{font-size:13.5px;color:#e7d9a8;background:rgba(10,52,40,.85);border:1px solid rgba(212,175,55,.55);
  border-radius:999px;padding:6px 16px;box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
-#prompt{font-family:"SNQAya","Noto Naskh Arabic",serif;font-size:24px;line-height:2;color:#fff8e1;text-align:center;
+#prompt{font-family:"SNQAya","Noto Naskh Arabic",serif;font-size:24px;line-height:1.95;color:#fff8e1;text-align:center;
  text-shadow:0 2px 12px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(6,43,33,.85),rgba(6,43,33,.55));
- border:1px solid rgba(212,175,55,.55);border-radius:18px;padding:8px 16px;max-width:100%}
+ border:1px solid rgba(212,175,55,.55);border-radius:18px;padding:8px 16px;max-width:100%;overflow:hidden;
+ max-height:clamp(84px,19vh,150px);max-height:clamp(84px,19dvh,150px)}
 #hint{font-size:12px;color:#9fb3a6}
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;
  background:radial-gradient(120% 90% at 50% 30%,rgba(11,59,46,.92),rgba(4,26,20,.97));z-index:20}
 .screen.hide{display:none}
 .hide{display:none!important}
+.bsm{display:block;font-size:.6em;line-height:1.6;color:#e7d9a8;opacity:.95;margin:0 0 .18em;font-weight:400}
+.v{display:block}
+.plate .bsm{font-size:.66em;margin-bottom:.1em}
+#creditBox{margin-top:10px;text-align:right}
+#creditBox summary{font-size:12px;color:#9fb3a6;cursor:pointer;list-style:none}
+#creditBox summary::-webkit-details-marker{display:none}
+#creditBox p{font-size:11px;line-height:1.55;color:#8fa79a;margin:8px 0 0}
+#creditBox a{color:#d4af37}
+#ver{font-size:11px;color:#6f8579;margin-top:6px}
 .card{width:100%;max-width:420px;background:linear-gradient(180deg,rgba(12,64,50,.96),rgba(7,38,29,.98));
  border:1px solid rgba(212,175,55,.5);border-radius:22px;padding:22px 20px;text-align:center;
  box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -82,29 +100,42 @@ canvas{display:block;width:100%;height:100%}
 .seg button.on{background:linear-gradient(180deg,#f2dc8c,#c9a227);color:#231c05;border-color:transparent;font-weight:700}
 .resrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(212,175,55,.18);padding:8px 2px;font-size:14px}
 .resrow b{color:#f2dc8c}
+@media (max-height:700px){
+ #qwrap{gap:4px;min-height:0;padding-top:4px}
+ #ask{font-size:12.5px;padding:5px 12px}
+ #prompt{padding:6px 12px;max-height:clamp(74px,21vh,122px);max-height:clamp(74px,21dvh,122px)}
+ #hint{display:none}
+ #tray{gap:6px;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+ .plate{min-height:44px;padding:6px 4px;line-height:1.75}
+}
+@media (max-height:560px){
+ .plate{min-height:40px;font-size:12px}
+ #prompt{max-height:clamp(64px,24vh,100px);max-height:clamp(64px,24dvh,100px)}
+}
 </style>
 </head>
 <body>
-<div id="stage"></div>
-<div class="vig"></div>
+<div id="app">
+  <div id="stage"><div class="vig"></div></div>
+  <div id="qwrap" class="hide">
+    <div id="ask">اختاري الآية المكمّلة</div>
+    <div id="prompt"></div>
+    <div id="hint">اختاري من اللوحات تحت</div>
+  </div>
+  <div id="tray"></div>
+</div>
+
 <div class="flash" id="flash"></div>
 <div class="cel" id="celebrate"></div>
 
 <div id="hud" class="hide">
-  <div class="chip"><span id="lvlName">المستوى ١</span></div>
+  <div class="chip" id="lvlChip"><span id="lvlName">المستوى ١</span><span id="lvlSurah"></span></div>
   <div id="hudRight">
     <div class="chip">النقاط <b id="score">0</b></div>
     <div class="chip hearts" id="hearts">♥♥♥</div>
     <div class="chip" id="timeChip">الوقت <b id="timeLeft">60</b></div>
   </div>
 </div>
-
-<div id="qwrap" class="hide">
-  <div id="ask">اختاري الآية المكمّلة</div>
-  <div id="prompt"></div>
-  <div id="hint">اختاري من اللوحات تحت</div>
-</div>
-<div id="tray"></div>
 
 <div class="screen" id="startScreen">
   <div class="card">
@@ -121,7 +152,15 @@ canvas{display:block;width:100%;height:100%}
     <div class="toggle"><span>المؤقت</span><div class="sw on" id="swTimer"><i></i></div><span id="timerState">مفعّل</span></div>
     <button class="btn" id="startBtn">ابدئي اللعب</button>
     <button class="btn ghost" id="resBtn">نتائجي المحفوظة</button>
-    <div class="small">النص العثماني مضمّن داخل الصفحة (Tanzil Uthmani عبر AlQuran.cloud، مراجَع على Quran.com).</div>
+    <div class="small">النص العثماني: مشروع تنزيل (Tanzil) — <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> — رخصة المشاع الإبداعي ٣.٠</div>
+    <details id="creditBox">
+      <summary>حقوق النص القرآني</summary>
+      <p dir="ltr">Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0.<br>
+      This copy of the Quran text is carefully produced, highly verified and continuously monitored by a group of specialists in Tanzil Project.<br>
+      TERMS OF USE: Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED. This Quran text can be used in any website or application, provided that its source (Tanzil Project) is clearly indicated, and a link is made to <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> to enable users to keep track of changes. This copyright notice shall be included in all verbatim copies of the text, and shall be reproduced appropriately in all files derived from or containing substantial portion of this text.<br>
+      Updates: <a href="https://tanzil.net/updates/" target="_blank" rel="noopener">tanzil.net/updates</a> · License: <a href="https://tanzil.net/docs/text_license" target="_blank" rel="noopener">tanzil.net/docs/text_license</a></p>
+    </details>
+    <div id="ver">v2026-12-15a</div>
   </div>
 </div>
 
@@ -3868,7 +3907,7 @@ var flashEl=document.getElementById('flash');
 var hud=document.getElementById('hud'), qwrap=document.getElementById('qwrap');
 var scoreEl=document.getElementById('score'), heartsEl=document.getElementById('hearts');
 var timeChip=document.getElementById('timeChip'), timeLeftEl=document.getElementById('timeLeft');
-var lvlName=document.getElementById('lvlName'), promptEl=document.getElementById('prompt'), askEl=document.getElementById('ask');
+var lvlName=document.getElementById('lvlName'), lvlSurahEl=document.getElementById('lvlSurah'), promptEl=document.getElementById('prompt'), askEl=document.getElementById('ask');
 var startScreen=document.getElementById('startScreen'), levelScreen=document.getElementById('levelScreen'), endScreen=document.getElementById('endScreen');
 
 var renderer,scene,camera,raycaster,pointer=new T.Vector2();
@@ -3879,6 +3918,27 @@ var quality={dpr:Math.min(window.devicePixelRatio||1,2),frames:0,acc:0,checked:f
 
 /* ---------- helpers ---------- */
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function shortName(s){return String(s).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')}
+var _D_RE=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/,_D_G=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+var _BASM='بسم الله الرحمن الرحيم';
+function _normAr(s){return String(s).replace(_D_G,'').replace(/\u0671/g,'ا').replace(/\s+/g,' ')}
+/* the basmala is part of ayah 1 in the verbatim text: split it for DISPLAY only, never store it apart */
+function splitBasmala(t){
+  if(!t)return null;
+  if(_normAr(t).slice(0,_BASM.length)!==_BASM)return null;
+  var need=_BASM.replace(/ /g,'').length,n=0,i=0;
+  for(;i<t.length;i++){var ch=t.charAt(i);if(_D_RE.test(ch)||ch===' ')continue;n++;if(n>=need)break}
+  var j=i+1;while(j<t.length&&_D_RE.test(t.charAt(j)))j++;
+  var rest=t.slice(j).replace(/^\s+/,'');
+  return rest?{bsm:t.slice(0,j),rest:rest}:null;
+}
+function _esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function setVerse(el,text){
+  if(!el)return;
+  var sp=splitBasmala(text);
+  if(sp){el.innerHTML='<span class="bsm">'+_esc(sp.bsm)+'</span><span class="v">'+_esc(sp.rest)+'</span>'}
+  else{el.textContent=text}
+}
 function ease(t){return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
 function tween(dur,fn,done){tweens.push({t:0,dur:dur,fn:fn,done:done})}
 function stepTweens(dt){
@@ -4048,9 +4108,20 @@ function buildHall(){
     split.position.set(OW/2,OH/2,.07);pivot.add(split);
     var knob=new T.Mesh(new T.SphereGeometry(.07,10,8),goldMat);knob.position.set(OW/2+.12,OH*0.48,.09);pivot.add(knob);
     scene.add(pivot);
+    var arch=new T.Mesh(new T.TorusGeometry(.78,.055,10,26,Math.PI),goldMat);
+    arch.position.set(x0,OH-.02,DZ+.30);scene.add(arch);
+    var arch2=new T.Mesh(new T.TorusGeometry(.92,.028,8,26,Math.PI),goldMat);
+    arch2.position.set(x0,OH-.02,DZ+.30);scene.add(arch2);
     var lamp=new T.PointLight(0xffcf6b,1.0,8,2);lamp.position.set(x0,OH+.5,DZ+.9);scene.add(lamp);
     hall.doors.push({pivot:pivot,lamp:lamp,open:false,x:x0,shaft:null});
   }
+  var ring=new T.Mesh(new T.RingGeometry(1.55,1.68,48),new T.MeshStandardMaterial({color:0xd9b356,roughness:.42,metalness:.55,emissive:0x3a2a06,emissiveIntensity:.35,side:T.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(1.55,.03,-2.6);scene.add(ring);hall.ring=ring;
+  var ring2=new T.Mesh(new T.RingGeometry(3.1,3.2,64),new T.MeshStandardMaterial({color:0xc9a43c,roughness:.5,metalness:.5,emissive:0x2a1e04,emissiveIntensity:.3,side:T.DoubleSide}));
+  ring2.rotation.x=-Math.PI/2;ring2.position.set(0,.03,-3.2);scene.add(ring2);
+  var aisle=new T.Mesh(new T.BoxGeometry(.12,.02,6.2),goldMat);
+  aisle.position.set(-.9,.03,-4.2);scene.add(aisle);
+  var aisle2=aisle.clone();aisle2.position.x=.9;scene.add(aisle2);
   var cap=new T.Mesh(new T.BoxGeometry(W*3+.3,.3,TK+.2),stoneDk);
   cap.position.set(0,H+.15,DZ);scene.add(cap);
   var capGold=new T.Mesh(new T.BoxGeometry(W*3+.3,.1,TK+.24),goldMat);
@@ -4059,6 +4130,19 @@ function buildHall(){
     var l=instance('lantern-hanging',0.9,null,null,null);
     if(l){l.position.set(p[0],2.95,p[1]);scene.add(l)}
     var pl=new T.PointLight(0xffc46b,1.5,7,2);pl.position.set(p[0],2.6,p[1]);scene.add(pl);hall.lanternLights.push(pl);
+  });
+  [-2.2,2.2].forEach(function(bx){
+    var cv=document.createElement('canvas');cv.width=128;cv.height=256;var cx=cv.getContext('2d');
+    var gg=cx.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#0f4c3b');gg.addColorStop(1,'#0a3226');
+    cx.fillStyle=gg;cx.fillRect(0,0,128,256);
+    cx.strokeStyle='#d9b356';cx.lineWidth=6;cx.strokeRect(8,8,112,240);
+    cx.fillStyle='#e2c158';cx.beginPath();cx.arc(64,96,26,0,7);cx.fill();
+    cx.fillStyle='#0a3226';cx.beginPath();cx.arc(76,88,24,0,7);cx.fill();
+    for(var d=0;d<3;d++){cx.save();cx.translate(64,178+d*0);cx.rotate(Math.PI/4);cx.fillStyle='#e2c158';cx.fillRect(-7,-7,14,14);cx.restore();}
+    var bt=new T.CanvasTexture(cv);bt.colorSpace=T.SRGBColorSpace;
+    var ban=new T.Mesh(new T.PlaneGeometry(.72,1.5),new T.MeshStandardMaterial({map:bt,roughness:.85,metalness:.05,side:T.DoubleSide}));
+    ban.position.set(bx,2.5,-6.2);scene.add(ban);
+    var rod=new T.Mesh(new T.CylinderGeometry(.035,.035,.95,10),goldMat);rod.rotation.z=Math.PI/2;rod.position.set(bx,3.28,-6.2);scene.add(rod);
   });
   var step=new T.Mesh(new T.BoxGeometry(2.4,.3,1.7),new T.MeshStandardMaterial({color:0x14483a,roughness:.72,metalness:.22}));
   step.position.set(1.55,.15,-2.6);step.receiveShadow=true;step.castShadow=true;scene.add(step);
@@ -4070,6 +4154,12 @@ function buildHall(){
   lidBox.position.set(0,.12,.42);lidBox.castShadow=true;lid.add(lidBox);
   var lidTrim=new T.Mesh(new T.BoxGeometry(1.2,.07,.9),goldMat);lidTrim.position.set(0,.26,.42);lid.add(lidTrim);
   chestGrp.add(lid);hall.lid=lid;
+  [-.42,.42].forEach(function(zz){
+    var band=new T.Mesh(new T.BoxGeometry(1.18,.14,.09),goldMat);band.position.set(0,.42,zz);chestGrp.add(band);
+  });
+  var hasp=new T.Mesh(new T.BoxGeometry(.16,.22,.06),goldMat);hasp.position.set(0,.5,-.44);chestGrp.add(hasp);
+  var gem=new T.Mesh(new T.SphereGeometry(.075,10,8),new T.MeshStandardMaterial({color:0x59e0b0,emissive:0x2fbf8f,emissiveIntensity:1.4,roughness:.25,metalness:.3}));
+  gem.position.set(0,.62,-.44);chestGrp.add(gem);hall.gem=gem;
   var glow=new T.PointLight(0xffd479,0,7,2);glow.position.set(0,1.2,0);chestGrp.add(glow);hall.chestGlow=glow;
   var front=new T.PointLight(0xffe0a0,1.6,6,2);front.position.set(0,1.4,1.5);chestGrp.add(front);
   scene.add(chestGrp);hall.chest=chestGrp;
@@ -4126,10 +4216,16 @@ function buildDoors(count){}
 function buildQuestions(level){
   var arr=AYAT[CFG.surah].slice(CFG.from-1,CFG.to);
   var pairs=[];
-  for(var i=0;i<arr.length-1;i++){pairs.push({p:arr[i],c:arr[i+1],ask:'إيه الآية اللي بعدها؟'});pairs.push({p:arr[i+1],c:arr[i],ask:'إيه الآية اللي قبلها؟'})}
+  for(var i=0;i<arr.length-1;i++){
+    if(arr[i]===arr[i+1])continue; /* identical text: the answer would repeat the question */
+    pairs.push({p:arr[i],c:arr[i+1],ask:'إيه الآية اللي بعدها؟'});pairs.push({p:arr[i+1],c:arr[i],ask:'إيه الآية اللي قبلها؟'})}
+  if(!pairs.length){
+    var fa=AYAT[CFG.surah];
+    for(var i2=0;i2<fa.length-1;i2++){if(fa[i2]!==fa[i2+1]){pairs.push({p:fa[i2],c:fa[i2+1],ask:'إيه الآية اللي بعدها؟'});break}}
+  }
   if(!pairs.length){pairs.push({p:arr[0],c:arr[0],ask:'إيه الآية اللي بعدها؟'})}
   shuffle(pairs);
-  var pool=[];Object.keys(AYAT).forEach(function(k){AYAT[k].forEach(function(t){pool.push(t)})});
+  var _seen={},pool=[];Object.keys(AYAT).forEach(function(k){AYAT[k].forEach(function(t){if(!_seen[t]){_seen[t]=1;pool.push(t)}})});
   var qs=[];
   for(var j=0;j<level.count;j++){
     var pr=pairs[j%pairs.length],cand=pool.filter(function(t){return t!==pr.c&&t!==pr.p});
@@ -4153,11 +4249,32 @@ function clearPlates(){
 function showPlates(q){
   clearPlates();
   var tray=document.getElementById('tray');
+  var n=q.opts.length;
+  tray.style.setProperty('--cols',n<=3?String(Math.max(1,n)):(n===4?'2':'3'));
   q.opts.forEach(function(text){
     var btn=document.createElement('button');
-    btn.className='plate';btn.type='button';btn.textContent=text;
+    btn.className='plate';btn.type='button';setVerse(btn,text);
     btn.onclick=function(){onChooseText(text,btn)};
     tray.appendChild(btn);
+  });
+  tray.scrollTop=0;
+  fitPlates();
+}
+/* fit the ayah card: shrink the font until the whole verse fits the capped card */
+function fitPrompt(){
+  if(!promptEl)return;
+  var fs=window.innerHeight<700?21:25,guard=0;
+  promptEl.style.fontSize=fs+'px';
+  while(promptEl.scrollHeight>promptEl.clientHeight+1&&fs>13&&guard++<40){fs-=1;promptEl.style.fontSize=fs+'px'}
+}
+/* fit each answer plate: shrink, then let it grow (the tray scrolls) rather than clip */
+function fitPlates(){
+  var ps=document.querySelectorAll('#tray .plate');
+  Array.prototype.forEach.call(ps,function(b){
+    b.style.fontSize='';b.style.maxHeight='';
+    var fs=parseFloat(getComputedStyle(b).fontSize)||14,guard=0;
+    while(b.scrollHeight>b.clientHeight+1&&fs>11&&guard++<20){fs-=1;b.style.fontSize=fs+'px'}
+    if(b.scrollHeight>b.clientHeight+1)b.style.maxHeight='none';
   });
 }
 
@@ -4189,7 +4306,8 @@ function startLevel(li){
   buildDoors(Math.min(st.qs.length,5));
   hall.lid.rotation.x=0;hall.chestGlow.intensity=0;
   clearPlates();setHearts();
-  lvlName.textContent='المستوى '+(li+1)+' · سورة '+L.surah;
+  lvlName.textContent='المستوى '+(li+1);
+  if(lvlSurahEl)lvlSurahEl.textContent=shortName(L.surah);
   timeChip.style.display=st.timerOn?'':'none';
   if(st.tid){clearInterval(st.tid);st.tid=null}
   if(st.timerOn){
@@ -4230,7 +4348,8 @@ function ask(){
   var L=LEVELS[st.li],q=st.qs[st.qi];
   if(!q){levelEnd(true);return}
   askEl.textContent=q.ask;
-  promptEl.textContent=q.prompt;
+  setVerse(promptEl,q.prompt);
+  fitPrompt();
   st.locked=false;
   showPlates(q);
 }
@@ -4370,12 +4489,16 @@ function loop(){
       if(fps<42&&quality.dpr>1){quality.dpr=1;renderer.setPixelRatio(1);renderer.setSize(window.innerWidth,window.innerHeight)}
     }}
 }
-window.addEventListener('resize',function(){
+function onViewportChange(){
   if(!renderer)return;
   var w=stage.clientWidth,h=stage.clientHeight;
-  camera.aspect=w/h;camera.updateProjectionMatrix();
-  renderer.setSize(w,h);
-});
+  if(w>1&&h>1){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+  fitPrompt();fitPlates();
+}
+window.addEventListener('resize',onViewportChange);
+window.addEventListener('orientationchange',function(){setTimeout(onViewportChange,180)});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',onViewportChange);
+if(window.ResizeObserver){var _ro=new ResizeObserver(function(){onViewportChange()});_ro.observe(stage)}
 window.addEventListener('pointerdown',pick,{passive:true});
 
 /* ---------- boot ---------- */
@@ -4383,7 +4506,7 @@ function fillLevelList(){
   var box=document.getElementById('levelList');
   LEVELS.forEach(function(L,i){
     var d=document.createElement('div');d.className='lv';
-    d.innerHTML='<b>'+(i+1)+'</b>سورة '+L.surah;
+    d.innerHTML='<b>'+(i+1)+'</b>'+shortName(L.surah);
     box.appendChild(d);
   });
 }
@@ -4421,10 +4544,10 @@ function showResults(){
   if(!all.length){box.innerHTML='<p class="small">لسه مفيش نتائج محفوظة.</p>'}
   else{
     var best=all.reduce(function(a,b){return b.score>a.score?b:a},all[0]);
-    var html='<p class="small">أحسن نتيجة: '+best.score+' نقطة · سورة '+best.surah+'</p>';
+    var html='<p class="small">أحسن نتيجة: '+best.score+' نقطة · '+shortName(best.surah)+'</p>';
     all.slice(0,10).forEach(function(r){
       var d=new Date(r.ts);
-      html+='<div class="resrow"><span>سورة '+r.surah+'</span><b>'+r.score+'</b><span class="small">'+
+      html+='<div class="resrow"><span>'+shortName(r.surah)+'</span><b>'+r.score+'</b><span class="small">'+
         d.toLocaleDateString('ar-EG')+'</span></div>';
     });
     box.innerHTML=html;
@@ -4438,6 +4561,7 @@ function boot(){
     return loadModels();
   }).then(function(){
     initScene();loop();
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitPrompt();fitPlates()});
     document.getElementById('boot').style.display='none';
     document.getElementById('startBtn').onclick=function(){
       startScreen.classList.add('hide');
@@ -4463,7 +4587,7 @@ function boot(){
     };
   });
 }
-window.KNZ={st:st,hall:hall,T:T,cam:function(){return camera}};
+window.KNZ={st:st,hall:hall,T:T,cam:function(){return camera},ask:ask,fitPrompt:fitPrompt,fitPlates:fitPlates,showPlates:showPlates};
 if(!window.THREE){document.getElementById('boot').textContent='مش قادر أحمّل محرّك الرسم';}
 else boot();
 })();
