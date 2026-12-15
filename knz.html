@@ -267,6 +267,274 @@ function splitBasm(t){
   if(s.indexOf(BASM)===0){ var rest=s.slice(BASM.length).replace(/^\s+/,''); if(rest) return {b:BASM,t:rest} }
   return {b:'',t:s};
 }
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b2419">
+<title>كنز الآيات المفقودة</title>
+<style>
+:root{
+  --brass:#d9b45e; --brass-d:#7d5f1c; --brass-l:#f6e2ad;
+  --ink:#2a1c06;
+  --naskh:'Noto Naskh Arabic','Al Bayan','Geeza Pro','Traditional Arabic','Times New Roman',serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#071009;color:#f0e2c0;
+  font-family:var(--naskh);overscroll-behavior:none;touch-action:manipulation}
+#vault{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(120% 62% at 50% -6%,#4d7d5f 0%,#2b5540 22%,#1b3a29 44%,#122718 68%,#0a1710 100%);
+}
+#vault::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(70% 34% at 50% 2%,rgba(255,216,150,.30),rgba(255,216,150,0) 72%),
+    radial-gradient(90% 30% at 50% 100%,rgba(255,190,110,.10),rgba(255,190,110,0) 70%)}
+#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;opacity:.9}
+
+/* ---------- arch + hanging brass plaque (the question lives here) ---------- */
+.arch{position:relative;flex:0 0 auto;height:clamp(126px,19vh,168px);display:flex;align-items:flex-start;justify-content:center;z-index:4}
+.stones{position:absolute;left:-8%;right:-8%;top:0;bottom:-4px;
+  border-radius:50% 50% 0 0/76% 76% 0 0;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.20) 0 2px,rgba(255,255,255,.03) 2px 56px),
+    repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,rgba(255,255,255,.025) 2px 28px),
+    linear-gradient(180deg,#66795f 0%,#45583c 40%,#2f4228 75%,#1f2d1a 100%);
+  box-shadow:inset 0 -22px 34px rgba(0,0,0,.55),inset 0 16px 26px rgba(255,222,170,.10),0 10px 26px rgba(0,0,0,.45)}
+.keystone{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:46px;height:30px;border-radius:6px 6px 3px 3px;
+  background:linear-gradient(180deg,#6a7a63,#3c4a37 60%,#2a3626);box-shadow:inset 0 2px 4px rgba(255,230,180,.2),0 3px 8px rgba(0,0,0,.5);z-index:2}
+.keystone::after{content:"";position:absolute;inset:6px;border-radius:3px;border:1px solid rgba(0,0,0,.35);background:radial-gradient(circle at 50% 40%,rgba(255,225,160,.25),rgba(0,0,0,.2))}
+.plaque-wrap{position:relative;margin-top:26px;z-index:3;display:flex;flex-direction:column;align-items:center;width:min(330px,90vw)}
+.chains{position:absolute;top:-16px;left:0;right:0;height:16px;display:flex;justify-content:space-between;padding:0 26px;pointer-events:none}
+.chains i{width:2px;height:16px;background:linear-gradient(180deg,#6b5620,#c9a24a);box-shadow:0 0 3px rgba(0,0,0,.6)}
+.plaque{width:100%;min-height:58px;display:flex;align-items:center;justify-content:center;padding:9px 14px;border-radius:9px;
+  background:linear-gradient(158deg,#f1dda3 0%,#d7b263 26%,#bd9440 52%,#e6c98a 76%,#a8832f 100%);
+  box-shadow:inset 0 0 0 2px rgba(92,66,14,.5),inset 0 2px 8px rgba(255,252,230,.55),inset 0 -3px 10px rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.45)}
+.plaque::before,.plaque::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff3c9,#8a6a22);box-shadow:inset 0 0 2px rgba(0,0,0,.6)}
+.plaque::before{right:6px;top:6px}.plaque::after{left:6px;bottom:6px}
+#q{color:var(--ink);font-weight:600;text-align:center;line-height:1.7;font-size:17px;
+  text-shadow:0 1px 0 rgba(255,250,225,.55),0 -1px 0 rgba(0,0,0,.22)}
+#q b{color:#5d1d0d;font-weight:700}
+
+/* ---------- the wall of vault doors ---------- */
+.wall{flex:1 1 auto;display:flex;flex-direction:column;gap:clamp(7px,1.5vh,13px);
+  padding:2px clamp(11px,3.8vw,20px) 5px;min-height:0;z-index:3;
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 2px,rgba(255,255,255,.02) 2px 3px,transparent 3px 36px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.24) 0 2px,rgba(255,255,255,.02) 2px 3px,transparent 3px 66px),
+    linear-gradient(180deg,#44603c,#2d4526 55%,#20321a)}
+.door{flex:1 1 0;min-height:0;perspective:1000px;perspective-origin:50% 42%;position:relative}
+.frame{position:relative;height:100%;border-radius:9px;padding:clamp(5px,1.1vh,8px);overflow:hidden;
+  background:linear-gradient(180deg,#6d7b60,#465538 40%,#2f3d25 100%);
+  border:1px solid #080f07;
+  box-shadow:0 8px 20px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,235,190,.22),inset 0 -10px 22px rgba(0,0,0,.6),inset 0 0 0 2px rgba(0,0,0,.35)}
+.frame::before{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,transparent 2px 42px);opacity:.55}
+
+/* inside the vault: warm chamber with the ayah itself */
+.inside{position:absolute;inset:clamp(5px,1.1vh,8px);border-radius:6px;display:flex;align-items:center;justify-content:center;
+  padding:8px;opacity:.35;transition:opacity .55s ease .12s;
+  background:radial-gradient(58% 62% at 46% 46%,#fffaea 0%,#fbe6b2 26%,#efc274 52%,#a9741f 78%,#2b1c06 100%);
+  box-shadow:inset 0 0 26px 8px rgba(20,10,0,.65),inset 0 0 6px 2px rgba(60,30,0,.6)}
+.inside::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+  background:radial-gradient(70% 70% at 46% 46%,rgba(0,0,0,0) 42%,rgba(28,14,0,.62) 100%)}
+.inside .rays{position:absolute;inset:0;border-radius:7px;pointer-events:none;opacity:.55;
+  background:conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.55) 0deg,rgba(255,255,255,0) 14deg,rgba(255,255,255,.35) 30deg,rgba(255,255,255,0) 46deg,rgba(255,255,255,.5) 62deg,rgba(255,255,255,0) 78deg,rgba(255,255,255,.4) 96deg,rgba(255,255,255,0) 112deg,rgba(255,255,255,.5) 130deg,rgba(255,255,255,0) 148deg,rgba(255,255,255,.45) 166deg,rgba(255,255,255,0) 184deg,rgba(255,255,255,.5) 202deg,rgba(255,255,255,0) 220deg,rgba(255,255,255,.4) 238deg,rgba(255,255,255,0) 256deg,rgba(255,255,255,.5) 274deg,rgba(255,255,255,0) 292deg,rgba(255,255,255,.45) 310deg,rgba(255,255,255,0) 328deg,rgba(255,255,255,.5) 346deg,rgba(255,255,255,0) 360deg)}
+.treasure{position:relative;z-index:2;width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;padding:0 6px}
+.door.open .inside{padding-right:38%;padding-left:8px}
+.ttext{color:#3b2405;font-weight:600;text-align:center;line-height:1.8;font-size:17px;overflow:hidden;
+  text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.tnum{font-size:11px;color:#6b4712;background:rgba(255,248,220,.75);border:1px solid rgba(120,80,20,.4);
+  border-radius:999px;padding:1px 9px;letter-spacing:.5px}
+.basm{display:block;font-size:.82em;opacity:.85;margin-bottom:2px}
+
+/* the door leaf */
+.leaf{position:absolute;inset:clamp(5px,1.1vh,8px);border-radius:6px;padding:clamp(6px,1.2vh,10px);
+  transform-origin:100% 50%;transition:transform 1.05s cubic-bezier(.32,.86,.24,1);
+  display:flex;align-items:center;justify-content:center;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 26px),
+    linear-gradient(102deg,#4c5a45 0%,#36432f 24%,#2b3922 55%,#42503a 100%);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.5),inset 0 0 30px rgba(0,0,0,.62),inset 0 2px 0 rgba(255,230,180,.14);
+  backface-visibility:hidden;z-index:3}
+.leaf .strap{position:absolute;left:0;right:0;height:8px;background:linear-gradient(180deg,#66755c,#3f4d36 55%,#28331f);
+  box-shadow:0 1px 3px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);pointer-events:none}
+.leaf .strap.s1{top:16%}.leaf .strap.s2{top:47%}.leaf .strap.s3{top:78%}
+.leaf .strap i{position:absolute;top:1.5px;width:5px;height:5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e6cf94,#8a6a22 60%,#4a3608);box-shadow:0 0 2px rgba(0,0,0,.8)}
+.leaf .strap i:nth-child(1){left:6px}.leaf .strap i:nth-child(2){right:6px}
+.leaf .rivets{position:absolute;inset:3px;border-radius:5px;pointer-events:none;
+  background-image:radial-gradient(circle at 50% 50%,#c9a24a 0 1.5px,rgba(0,0,0,.5) 2.1px,transparent 3px);
+  background-size:26px 26px;background-position:6px 6px;opacity:.5}
+.plate{position:relative;width:80%;height:auto;min-height:56%;max-height:84%;border-radius:5px;padding:8px 10px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(156deg,#f3e0a8 0%,#dcb96c 20%,#c39a44 46%,#e8cd92 70%,#ab8531 100%);
+  box-shadow:inset 0 0 0 2px rgba(90,64,12,.55),inset 0 2px 7px rgba(255,252,230,.6),inset 0 -3px 9px rgba(0,0,0,.28),0 2px 7px rgba(0,0,0,.4);
+  overflow:hidden}
+.plate::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background:radial-gradient(120% 60% at 20% 0%,rgba(255,255,255,.85),transparent 60%)}
+.plate .ay{position:relative;color:#2a1c06;font-weight:600;text-align:center;line-height:1.82;font-size:17px;overflow:hidden;
+  text-shadow:0 1px 0 rgba(255,250,225,.55)}
+.lock{position:absolute;left:clamp(2px,0.7vw,6px);top:50%;transform:translateY(-50%);width:22px;height:30px;border-radius:5px;
+  background:linear-gradient(160deg,#f6e0a4,#b98f34 55%,#6d5010);
+  box-shadow:0 2px 5px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.45);z-index:6}
+.lock::after{content:"";position:absolute;left:50%;top:7px;transform:translateX(-50%);width:6px;height:11px;border-radius:3px 3px 4px 4px;
+  background:#241705;box-shadow:0 0 0 1px rgba(255,235,180,.4),0 1px 0 rgba(255,240,200,.35)}
+.handle{position:absolute;right:clamp(3px,0.9vw,7px);top:50%;transform:translateY(-50%);width:19px;height:19px;border-radius:50%;
+  border:3px solid #d9b45e;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 5px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.6);z-index:6}
+.door.open .leaf{transform:rotateY(-68deg)}
+.door.open .leaf .plate{opacity:0;transition:opacity .3s ease}
+.door.open .inside{opacity:1}
+.shaft{position:absolute;inset:-2px;border-radius:11px;pointer-events:none;opacity:0;transition:opacity .5s ease .25s;z-index:8;
+  background:
+    linear-gradient(268deg,rgba(255,236,186,.60) 0%,rgba(255,232,175,.24) 34%,rgba(255,232,175,.05) 66%,rgba(255,232,175,0) 88%),
+    radial-gradient(60% 70% at 30% 50%,rgba(255,240,200,.35),rgba(255,240,200,0) 70%)}
+.door.open .shaft{opacity:1}
+.door.open .plate .ay{color:#3a2405}
+.door.dead .plate{filter:saturate(.35) brightness(.62)}
+.door.dead{pointer-events:none}
+.door.shake .frame{animation:shake .45s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+.door.hint .lock{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.6),0 0 0 0 rgba(255,220,140,.0)}50%{box-shadow:0 1px 3px rgba(0,0,0,.6),0 0 12px 4px rgba(255,220,140,.85)}}
+.door.right .frame{box-shadow:0 0 0 2px rgba(255,224,150,.8),0 8px 26px rgba(255,200,110,.45),inset 0 1px 0 rgba(255,225,170,.2)}
+
+/* ---------- floor, gems, settings key ---------- */
+.lamp{position:absolute;top:38%;width:14px;height:26px;border-radius:6px 6px 3px 3px;z-index:4;pointer-events:none;
+  background:linear-gradient(180deg,#f9e6ae,#c9a24a 55%,#6d5010);box-shadow:0 0 22px 10px rgba(255,206,130,.42),0 0 60px 26px rgba(255,190,110,.18)}
+.lamp::after{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:4px;height:6px;background:#3a2a08}
+.lamp.l{left:3px}.lamp.r{right:3px}
+.floor{flex:0 0 auto;height:clamp(46px,7.6vh,62px);position:relative;display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(10px,3vw,16px);z-index:5;
+  background:linear-gradient(180deg,#12261a 0%,#0a1a11 45%,#060f09 100%);
+  box-shadow:inset 0 12px 26px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,220,160,.08)}
+.floor::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,220,160,.35),transparent)}
+.gems{display:flex;align-items:center;gap:5px}
+.gems i{width:11px;height:11px;transform:rotate(45deg);border-radius:2px;
+  background:linear-gradient(135deg,#9ff3d2,#2fb98a 55%,#0d6b4d);box-shadow:0 0 7px rgba(80,230,180,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.gems i:nth-child(2){background:linear-gradient(135deg,#ffe9a8,#d9a72e 55%,#8a6212);box-shadow:0 0 7px rgba(255,215,120,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+.gems i:nth-child(3){background:linear-gradient(135deg,#ffd0d8,#e05a7a 55%,#8b1e3c);box-shadow:0 0 7px rgba(255,140,170,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+#gemN{font-size:15px;color:#f6e2ad;margin-right:3px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#cfg{width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.5);display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#f2ddaa,#c39a44 55%,#7c5c18);box-shadow:0 2px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55);
+  cursor:pointer;padding:0}
+#cfg svg{width:19px;height:19px;display:block}
+#cfg:active{transform:scale(.94)}
+.toast{position:absolute;left:50%;top:calc(50% + 6px);transform:translate(-50%,-50%) scale(.9);z-index:9;
+  padding:7px 16px;border-radius:999px;font-size:15px;font-weight:700;color:#2a1c06;white-space:nowrap;
+  background:linear-gradient(160deg,#f4e1ab,#c9a24a);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.flygem{position:fixed;width:12px;height:12px;transform:rotate(45deg);border-radius:2px;z-index:20;pointer-events:none;
+  background:linear-gradient(135deg,#fff3c4,#e8c25c 55%,#a5801f);box-shadow:0 0 10px rgba(255,220,140,.9)}
+
+/* ---------- finish ---------- */
+#done{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(60% 50% at 50% 45%,rgba(255,225,160,.16),rgba(4,10,6,.82) 70%)}
+#done.on{display:flex}
+#done .card{width:min(320px,88vw);padding:18px 16px;border-radius:14px;text-align:center;
+  background:linear-gradient(158deg,#f1dda3,#d7b263 30%,#bd9440 60%,#e6c98a 100%);
+  box-shadow:inset 0 0 0 3px rgba(92,66,14,.5),0 18px 40px rgba(0,0,0,.6)}
+#done h2{margin:2px 0 6px;font-size:24px;color:#2a1c06}
+#done p{margin:0 0 14px;font-size:16px;color:#4a3310;font-weight:600}
+#done button{width:100%;border:0;border-radius:10px;padding:11px;font-size:17px;font-weight:700;font-family:inherit;
+  color:#fdf3d4;background:linear-gradient(180deg,#2f6a4d,#17442f);box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer}
+#done button+button{margin-top:8px;background:linear-gradient(180deg,#8a6a22,#5d4512)}
+
+/* ---------- settings sheet ---------- */
+#sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(3,9,6,.72);backdrop-filter:blur(3px)}
+#sheet.on{display:flex}
+.panel{width:100%;max-width:440px;max-height:92dvh;overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#14301f,#0b1d14);border-radius:18px 18px 0 0;padding:14px 14px 16px;
+  border-top:1px solid rgba(255,220,160,.25);box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+.panel h3{margin:0 0 10px;font-size:19px;color:#f6e2ad;display:flex;justify-content:space-between;align-items:center}
+.panel h3 button{border:0;background:transparent;color:#d9b45e;font-size:22px;line-height:1;cursor:pointer;font-family:inherit}
+#search{width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(217,180,94,.35);background:#0a1a12;
+  color:#f0e2c0;font-family:inherit;font-size:15px;margin-bottom:8px}
+#slist{flex:1 1 auto;min-height:90px;max-height:34dvh;overflow:auto;border-radius:10px;
+  border:1px solid rgba(217,180,94,.2);background:#0a1a12}
+#slist button{display:block;width:100%;text-align:right;padding:9px 12px;border:0;border-bottom:1px solid rgba(217,180,94,.12);
+  background:transparent;color:#e9dcc0;font-family:inherit;font-size:15px;cursor:pointer}
+#slist button.on{background:linear-gradient(90deg,rgba(217,180,94,.28),rgba(217,180,94,.05));color:#fff6dd;font-weight:700}
+.row{display:flex;gap:8px;margin-top:10px}
+.row label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#c8bb9a}
+.row select{padding:8px;border-radius:9px;border:1px solid rgba(217,180,94,.3);background:#0a1a12;color:#f0e2c0;
+  font-family:inherit;font-size:15px}
+.row.two label{flex:1}
+.ok{margin-top:12px;width:100%;border:0;border-radius:11px;padding:12px;font-size:17px;font-weight:700;font-family:inherit;
+  color:#0b1d14;background:linear-gradient(180deg,#f3dda2,#c9a24a);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="vault">
+  <div class="arch">
+    <div class="stones"></div>
+    <div class="keystone"></div>
+    <div class="plaque-wrap">
+      <div class="chains"><i></i><i></i></div>
+      <div class="plaque"><div id="q">…</div></div>
+    </div>
+  </div>
+  <div class="wall" id="wall"></div>
+  <div class="lamp l"></div><div class="lamp r"></div>
+  <div class="floor">
+    <div class="gems"><i></i><i></i><i></i><b id="gemN">٠</b></div>
+    <button id="cfg" aria-label="الإعدادات" title="الإعدادات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#3a2a08" stroke-width="2.1" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3.1"></circle>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.11a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.03 4.14l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.11a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1z"></path>
+      </svg>
+    </button>
+  </div>
+  <canvas id="dust"></canvas>
+  <div class="toast" id="toast"></div>
+  <div id="done"><div class="card">
+    <h2 id="doneTitle">فتحتي الكنز</h2>
+    <p id="doneLine">٠ جوهرة</p>
+    <button id="againBtn">من جديد</button>
+    <button id="doneCfg">تغيير السورة</button>
+  </div></div>
+</div>
+
+<div id="sheet">
+  <div class="panel">
+    <h3>الإعدادات <button id="closeSheet" aria-label="إغلاق">×</button></h3>
+    <input id="search" type="search" placeholder="ابحثي باسم السورة أو رقمها">
+    <div id="slist"></div>
+    <div class="row">
+      <label>من آية<select id="selFrom"></select></label>
+      <label>إلى آية<select id="selTo"></select></label>
+    </div>
+    <div class="row two">
+      <label>عدد الجولات<select id="selCount"><option>3</option><option>6</option><option>9</option><option>12</option></select></label>
+      <label>الصوت<select id="selSound"><option value="1">مفعّل</option><option value="0">مقفول</option></select></label>
+    </div>
+    <button class="ok" id="okBtn">تمام</button>
+  </div>
+</div>
+
+<script>
+/* ===== كنز الآيات المفقودة — خزانة الأبواب =====
+   Quran text: verbatim from the site's own JSON (quran/NNN.json, fallback knz-text-full.json).
+   Nothing here edits or retypes a single letter of the text. */
+var SURAHS=["سُورَةُ ٱلْفَاتِحَةِ","سُورَةُ البَقَرَةِ","سُورَةُ آلِ عِمۡرَانَ","سُورَةُ النِّسَاءِ","سُورَةُ المَائـِدَةِ","سُورَةُ الأَنۡعَامِ","سُورَةُ الأَعۡرَافِ","سُورَةُ الأَنفَالِ","سُورَةُ التَّوۡبَةِ","سُورَةُ يُونُسَ","سُورَةُ هُودٍ","سُورَةُ يُوسُفَ","سُورَةُ الرَّعۡدِ","سُورَةُ إِبۡرَاهِيمَ","سُورَةُ الحِجۡرِ","سُورَةُ النَّحۡلِ","سُورَةُ الإِسۡرَاءِ","سُورَةُ الكَهۡفِ","سُورَةُ مَرۡيَمَ","سُورَةُ طه","سُورَةُ الأَنبِيَاءِ","سُورَةُ الحَجِّ","سُورَةُ المُؤۡمِنُونَ","سُورَةُ النُّورِ","سُورَةُ الفُرۡقَانِ","سُورَةُ الشُّعَرَاءِ","سُورَةُ النَّمۡلِ","سُورَةُ القَصَصِ","سُورَةُ العَنكَبُوتِ","سُورَةُ الرُّومِ","سُورَةُ لُقۡمَانَ","سُورَةُ السَّجۡدَةِ","سُورَةُ الأَحۡزَابِ","سُورَةُ سَبَإٍ","سُورَةُ فَاطِرٍ","سُورَةُ يسٓ","سُورَةُ الصَّافَّاتِ","سُورَةُ صٓ","سُورَةُ الزُّمَرِ","سُورَةُ غَافِرٍ","سُورَةُ فُصِّلَتۡ","سُورَةُ الشُّورَىٰ","سُورَةُ الزُّخۡرُفِ","سُورَةُ الدُّخَانِ","سُورَةُ الجَاثِيَةِ","سُورَةُ الأَحۡقَافِ","سُورَةُ مُحَمَّدٍ","سُورَةُ الفَتۡحِ","سُورَةُ الحُجُرَاتِ","سُورَةُ قٓ","سُورَةُ الذَّارِيَاتِ","سُورَةُ الطُّورِ","سُورَةُ النَّجۡمِ","سُورَةُ القَمَرِ","سُورَةُ الرَّحۡمَٰن","سُورَةُ الوَاقِعَةِ","سُورَةُ الحَدِيدِ","سُورَةُ المُجَادلَةِ","سُورَةُ الحَشۡرِ","سُورَةُ المُمۡتَحنَةِ","سُورَةُ الصَّفِّ","سُورَةُ الجُمُعَةِ","سُورَةُ المُنَافِقُونَ","سُورَةُ التَّغَابُنِ","سُورَةُ الطَّلَاقِ","سُورَةُ التَّحۡرِيمِ","سُورَةُ المُلۡكِ","سُورَةُ القَلَمِ","سُورَةُ الحَاقَّةِ","سُورَةُ المَعَارِجِ","سُورَةُ نُوحٍ","سُورَةُ الجِنِّ","سُورَةُ المُزَّمِّلِ","سُورَةُ المُدَّثِّرِ","سُورَةُ القِيَامَةِ","سُورَةُ الإِنسَانِ","سُورَةُ المُرۡسَلَاتِ","سُورَةُ النَّبَإِ","سُورَةُ النَّازِعَاتِ","سُورَةُ عَبَسَ","سُورَةُ التَّكۡوِيرِ","سُورَةُ الانفِطَارِ","سُورَةُ المُطَفِّفِينَ","سُورَةُ الانشِقَاقِ","سُورَةُ البُرُوجِ","سُورَةُ الطَّارِقِ","سُورَةُ الأَعۡلَىٰ","سُورَةُ الغَاشِيَةِ","سُورَةُ الفَجۡرِ","سُورَةُ البَلَدِ","سُورَةُ الشَّمۡسِ","سُورَةُ اللَّيۡلِ","سُورَةُ الضُّحَىٰ","سُورَةُ الشَّرۡحِ","سُورَةُ التِّينِ","سُورَةُ العَلَقِ","سُورَةُ القَدۡرِ","سُورَةُ البَيِّنَةِ","سُورَةُ الزَّلۡزَلَةِ","سُورَةُ العَادِيَاتِ","سُورَةُ القَارِعَةِ","سُورَةُ التَّكَاثُرِ","سُورَةُ العَصۡرِ","سُورَةُ الهُمَزَةِ","سُورَةُ الفِيلِ","سُورَةُ قُرَيۡشٍ","سُورَةُ المَاعُونِ","سُورَةُ الكَوۡثَرِ","سُورَةُ الكَافِرُونَ","سُورَةُ النَّصۡرِ","سُورَةُ المَسَدِ","سُورَةُ الإِخۡلَاصِ","سُورَةُ الفَلَقِ","سُورَةُ النَّاسِ"];
+var SURAH_COUNT=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+
+/* ---------- text helpers (same mark set the app already used) ---------- */
+var D_G=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+/* the basmala string is read from the site's own JSON (surah 1, ayah 1), never typed here */
+var BASM='';
+var BASM_READY=fetch('quran/001.json',{cache:'force-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+  if(j&&j.ayat&&j.ayat[0])BASM=j.ayat[0];
+}).catch(function(){});
+function bare(w){return String(w).replace(D_G,'')}
+function wordsOf(t){return String(t).split(/\s+/).filter(function(w){return bare(w).length>0})}
+/* basmala is part of ayah 1 in the verbatim text: shown on its own line for display only */
+function splitBasm(t){
+  var s=String(t);
+  if(s.indexOf(BASM)===0){ var rest=s.slice(BASM.length).replace(/^\s+/,''); if(rest) return {b:BASM,t:rest} }
+  return {b:'',t:s};
+}
 function arNum(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})}
 
 /* ---------- sound (effects only, no music) ---------- */
