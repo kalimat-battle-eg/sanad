@@ -255,17 +255,24 @@ var SURAH_COUNT=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,1
 /* ---------- text helpers (same mark set the app already used) ---------- */
 var D_G=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 /* the basmala string is read from the site's own JSON (surah 1, ayah 1), never typed here */
-var BASM='';
+var BASM='',BASM_WORDS=4,BASM_BARE='';
 var BASM_READY=fetch('quran/001.json',{cache:'force-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-  if(j&&j.ayat&&j.ayat[0])BASM=j.ayat[0];
+  if(j&&j.ayat&&j.ayat[0]){BASM=j.ayat[0];BASM_WORDS=wordsOf(BASM).length;BASM_BARE=norm(BASM)}
 }).catch(function(){});
 function bare(w){return String(w).replace(D_G,'')}
 function wordsOf(t){return String(t).split(/\s+/).filter(function(w){return bare(w).length>0})}
 /* basmala is part of ayah 1 in the verbatim text: shown on its own line for display only */
+function norm(s){return bare(s).replace(/\u0671/g,'\u0627').replace(/\s+/g,' ').trim()}
+/* the basmala is never part of an ayah's words: ayah 1 of a surah (except surah 1) carries it fused
+   in the source JSON, so it is lifted off as its own header line. Surah 1 keeps it (it IS ayah 1),
+   surah 9 has none. Matching is done on the bare letters, so it cannot depend on exact marks. */
 function splitBasm(t){
   var s=String(t);
-  if(s.indexOf(BASM)===0){ var rest=s.slice(BASM.length).replace(/^\s+/,''); if(rest) return {b:BASM,t:rest} }
-  return {b:'',t:s};
+  if(!BASM_BARE)return {b:'',t:s};
+  var w=s.split(/\s+/).filter(Boolean);
+  if(w.length<=BASM_WORDS)return {b:'',t:s};
+  if(norm(w.slice(0,BASM_WORDS).join(' '))!==BASM_BARE)return {b:'',t:s};
+  return {b:w.slice(0,BASM_WORDS).join(' '),t:w.slice(BASM_WORDS).join(' ')};
 }
 function arNum(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})}
 
