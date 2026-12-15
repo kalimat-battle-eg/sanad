@@ -73,7 +73,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#071009;color:#f0e2c0;
   background:radial-gradient(70% 70% at 46% 46%,rgba(0,0,0,0) 42%,rgba(28,14,0,.62) 100%)}
 .inside .rays{position:absolute;inset:0;border-radius:7px;pointer-events:none;opacity:.55;
   background:conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.55) 0deg,rgba(255,255,255,0) 14deg,rgba(255,255,255,.35) 30deg,rgba(255,255,255,0) 46deg,rgba(255,255,255,.5) 62deg,rgba(255,255,255,0) 78deg,rgba(255,255,255,.4) 96deg,rgba(255,255,255,0) 112deg,rgba(255,255,255,.5) 130deg,rgba(255,255,255,0) 148deg,rgba(255,255,255,.45) 166deg,rgba(255,255,255,0) 184deg,rgba(255,255,255,.5) 202deg,rgba(255,255,255,0) 220deg,rgba(255,255,255,.4) 238deg,rgba(255,255,255,0) 256deg,rgba(255,255,255,.5) 274deg,rgba(255,255,255,0) 292deg,rgba(255,255,255,.45) 310deg,rgba(255,255,255,0) 328deg,rgba(255,255,255,.5) 346deg,rgba(255,255,255,0) 360deg)}
-.treasure{position:relative;z-index:2;width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden}
+.treasure{position:relative;z-index:2;width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;padding:0 6px}
+.door.open .inside{padding-right:38%;padding-left:8px}
 .ttext{color:#3b2405;font-weight:600;text-align:center;line-height:1.8;font-size:17px;overflow:hidden;
   text-shadow:0 1px 0 rgba(255,255,255,.45)}
 .tnum{font-size:11px;color:#6b4712;background:rgba(255,248,220,.75);border:1px solid rgba(120,80,20,.4);
@@ -114,7 +115,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#071009;color:#f0e2c0;
 .handle{position:absolute;right:clamp(3px,0.9vw,7px);top:50%;transform:translateY(-50%);width:19px;height:19px;border-radius:50%;
   border:3px solid #d9b45e;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 5px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.6);z-index:6}
 .door.open .leaf{transform:rotateY(-68deg)}
-.door.open .leaf .plate{opacity:.9}
+.door.open .leaf .plate{opacity:0;transition:opacity .3s ease}
 .door.open .inside{opacity:1}
 .shaft{position:absolute;inset:-2px;border-radius:11px;pointer-events:none;opacity:0;transition:opacity .5s ease .25s;z-index:8;
   background:
@@ -255,7 +256,7 @@ var SURAH_COUNT=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,1
 var D_G=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 /* the basmala string is read from the site's own JSON (surah 1, ayah 1), never typed here */
 var BASM='';
-fetch('quran/001.json',{cache:'force-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+var BASM_READY=fetch('quran/001.json',{cache:'force-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){
   if(j&&j.ayat&&j.ayat[0])BASM=j.ayat[0];
 }).catch(function(){});
 function bare(w){return String(w).replace(D_G,'')}
@@ -368,51 +369,57 @@ function rangeIdx(){
 }
 function goodAyah(i){
   var t=S.ayats[i-1]; if(!t)return false;
-  var w=wordsOf(t).length; var d=splitBasm(t).t;
-  return w>=2 && d.length<=118;
+  var d=splitBasm(t).t;                       // the ayah without the basmala line
+  return wordsOf(d).length>=2 && d.length<=118;
 }
-function excerpt(t,n){
-  var w=wordsOf(splitBasm(t).t);
-  return w.slice(0,n).join(' ')+(w.length>n?' …':'');
+/* a word that occurs in exactly one ayah of the surah: it names that ayah without ambiguity */
+function distinctWord(idx){
+  var w=wordsOf(splitBasm(S.ayats[idx-1]).t).filter(function(x){return bare(x).length>=3});
+  shuffle(w);
+  for(var i=0;i<w.length;i++){
+    var key=bare(w[i]),n=0;
+    for(var j=0;j<S.ayats.length;j++){
+      if(bare(S.ayats[j]).indexOf(key)>=0)n++;
+      if(n>1)break;
+    }
+    if(n===1)return w[i];
+  }
+  return null;
 }
 function buildQuestion(){
   var pool=rangeIdx().filter(goodAyah);
-  if(pool.length<3){ // widen within the surah if the range is too small
+  if(pool.length<3){ // the chosen range is too small: use the whole surah
     pool=[]; for(var i=1;i<=S.ayats.length;i++) if(goodAyah(i)) pool.push(i);
   }
+  if(!pool.length)return null;
   var types=['next','next','prev','number','word'];
-  var t=types[Math.floor(Math.random()*types.length)];
   var target=pool[Math.floor(Math.random()*pool.length)];
-  if(pool.length>2){ var guard=0; while(target===S.lastTarget&&guard++<12) target=pool[Math.floor(Math.random()*pool.length)]; }
+  if(pool.length>2){var guard=0;while(target===S.lastTarget&&guard++<15)target=pool[Math.floor(Math.random()*pool.length)]}
   S.lastTarget=target;
-  if(t==='next'&&!goodAyah(target-1))t='number';
-  if(t==='prev'&&!goodAyah(target+1))t='number';
-  if(t==='word'&&wordsOf(S.ayats[target-1]).filter(function(w){return bare(w).length>=4}).length===0)t='number';
 
-  var text='',ref=null;
-  if(t==='next'){ ref=target-1; text='الآية اللي بعد «'+excerpt(S.ayats[ref-1],3)+'»'; }
-  else if(t==='prev'){ ref=target+1; text='الآية اللي قبل «'+excerpt(S.ayats[ref-1],3)+'»'; }
-  else if(t==='number'){ text='الآية رقم '+arNum(target)+' في السورة'; }
-  else{
-    var cands=wordsOf(S.ayats[target-1]).filter(function(w){return bare(w).length>=4});
-    shuffle(cands);
-    var pick=cands[0],others=pool.filter(function(i){return i!==target});
-    for(var k=0;k<cands.length;k++){
-      var okAll=others.every(function(i){return bare(S.ayats[i-1]).indexOf(bare(cands[k]))<0});
-      if(okAll){pick=cands[k];break}
-    }
-    text='الآية اللي فيها «'+pick+'»';
+  var t=types[Math.floor(Math.random()*types.length)],ref=null,word=null,text='';
+  if(t==='next'||t==='prev'){
+    var ri=(t==='next')?target-1:target+1;
+    var w=(goodAyah(ri)?distinctWord(ri):null);
+    if(!w){t='number'}
+    else{ref=ri;word=w;text=(t==='next'?'الآية اللي بعد اللي فيها «':'الآية اللي قبل اللي فيها «')+w+'»'}
   }
+  if(t==='word'){
+    var w2=distinctWord(target);
+    if(!w2){t='number'} else {word=w2;text='الآية اللي فيها «'+w2+'»'}
+  }
+  if(t==='number')text='الآية رقم '+arNum(target)+' في السورة';
 
-  // candidates: target + two others (never the referenced ayah)
+  // the answer is always one of the doors; the referenced ayah never is
   var others=shuffle(pool.filter(function(i){return i!==target&&i!==ref}));
   var cands=[target];
   for(var j=0;j<others.length&&cands.length<3;j++)cands.push(others[j]);
-  if(cands.length<3){ // tiny surah fallback: borrow from the whole surah
-    for(var j2=1;j2<=S.ayats.length&&cands.length<3;j2++)
-      if(goodAyah(j2)&&cands.indexOf(j2)<0&&j2!==ref)cands.push(j2);
-  }
-  S.q={text:text,answer:target,cands:shuffle(cands)};
+  for(var j2=1;j2<=S.ayats.length&&cands.length<3;j2++)
+    if(goodAyah(j2)&&cands.indexOf(j2)<0&&j2!==ref)cands.push(j2);
+  if(cands.length<3)return null;
+
+  S.q={type:t,text:text,answer:target,cands:shuffle(cands),ref:ref,word:word};
+  return S.q;
 }
 
 /* ---------- render ---------- */
@@ -454,6 +461,9 @@ function answer(doorEl,idx){
   if(S.q.answer===idx){
     S.answered=true;S.revealing=true;
     doorEl.classList.add('open','right');
+    requestAnimationFrame(function(){
+      var t=doorEl.querySelector('.ttext'); if(t)fit(t,17,11);
+    });
     sfx.creak(); setTimeout(function(){sfx.chime()},430); setTimeout(function(){sfx.sparkle()},700);
     S.gems++; gemEl.textContent=arNum(S.gems);
     flyGem(doorEl);
@@ -475,7 +485,7 @@ function advance(){
   clearTimeout(S.advanceT); S.advanceT=null;
   S.round++;
   if(S.round>=S.rounds)finish();
-  else{ S.dead={}; buildQuestion(); render(); }
+  else{ S.dead={}; if(!buildQuestion()){qEl.textContent='السورة دي قصيرة أوي على اللعبة — اختاري سورة تانية';return} render(); }
 }
 function flyGem(fromEl){
   var r=fromEl.getBoundingClientRect(), g=document.createElement('div'); g.className='flygem';
@@ -503,7 +513,8 @@ function start(){
   S.from=Math.max(1,Math.min(CFG.from||1,cnt));
   S.to=Math.max(S.from,Math.min(CFG.to||cnt,cnt));
   if(S.to-S.from+1<3)S.to=Math.min(cnt,S.from+2);
-  buildQuestion(); render();
+  if(!buildQuestion()){qEl.textContent='السورة دي قصيرة أوي على اللعبة — اختاري سورة تانية';return}
+  render();
 }
 
 /* ---------- dust motes in the light ---------- */
@@ -584,9 +595,20 @@ document.getElementById('okBtn').addEventListener('click',function(){
 document.getElementById('againBtn').addEventListener('click',function(){start()});
 
 /* ---------- boot ---------- */
+var TEST=/[?&]__test/.test(location.search);
+if(TEST){
+  var _p=new URLSearchParams(location.search);
+  if(_p.get('s'))CFG.surah=_p.get('s');
+  if(_p.get('from'))CFG.from=+_p.get('from');
+  if(_p.get('to'))CFG.to=+_p.get('to');
+  if(_p.get('count'))CFG.count=+_p.get('count');
+  window.__q=function(){return S.q};
+  window.__next=function(){if(S.revealing)advance()};
+  window.__set=function(o){if(o.surah)CFG.surah=String(o.surah);if(o.from)CFG.from=+o.from;if(o.to)CFG.to=+o.to;if(o.count)CFG.count=+o.count};
+}
 function boot(restart){
   qEl.textContent='بنفتح الخزانة…';
-  loadSurah(CFG.surah).then(function(ayats){
+  BASM_READY.then(function(){return loadSurah(CFG.surah)}).then(function(ayats){
     S.ayats=ayats;
     if(restart||!S.doors.length)start(); else render();
   }).catch(function(){
