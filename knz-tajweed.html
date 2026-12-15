@@ -93,15 +93,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:#160f09;color:#f3e6cc;
 
 /* ---------- the brass loupe ---------- */
 .loupe{position:fixed;left:0;top:0;z-index:20;pointer-events:none;will-change:transform}
-.glass{position:relative;width:108px;height:108px;border-radius:50%;overflow:hidden;clip-path:circle(50%);
+.glass{position:relative;width:76px;height:76px;border-radius:50%;overflow:hidden;clip-path:circle(50%);
   background:linear-gradient(158deg,#f9eed6 0%,#f2e0bd 40%,#e7d0a2 100%);
   box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 7px #c9a24a,0 0 0 9px #6d5010,0 0 26px 6px rgba(255,214,150,.35)}
 .glass::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:radial-gradient(70% 60% at 32% 26%,rgba(255,255,255,.55),rgba(255,255,255,.06) 42%,rgba(255,255,255,0) 60%),
              radial-gradient(120% 120% at 50% 50%,rgba(255,255,255,0) 62%,rgba(120,90,30,.28) 100%)}
 .clone{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-.grip{position:absolute;left:50%;top:50%;width:88px;height:13px;border-radius:8px;transform-origin:0 50%;
-  transform:rotate(48deg) translate(46px,-50%);
+.grip{position:absolute;left:50%;top:50%;width:70px;height:12px;border-radius:8px;transform-origin:0 50%;
+  transform:rotate(34deg) translate(32px,-50%);
   background:linear-gradient(180deg,#f0d9a0,#b98f34 42%,#6d5010 100%);
   box-shadow:0 6px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.5)}
 .grip::after{content:"";position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:30px;height:19px;border-radius:9px;
@@ -352,7 +352,7 @@ var verseEl=document.getElementById('verse'),sheetEl=document.getElementById('pa
     marginEl=document.getElementById('margin'),loupeEl=document.getElementById('loupe'),
     cloneEl=document.getElementById('clone'),gemEl=document.getElementById('gemN'),
     doneEl=document.getElementById('done');
-var SCALE=2.5, R=54; /* lens radius */
+var SCALE=2.8, R=38; /* lens radius */
 
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 
@@ -430,7 +430,7 @@ function render(){
     }
     buildClone();
     var _r=sheetEl.getBoundingClientRect();
-    moveLens(_r.left+_r.width*0.22,_r.bottom+30);
+    moveLens(_r.left+48,_r.bottom-50);
   });
 }
 /* the block's own height can come up short of the lines it laid out; count the line boxes and
