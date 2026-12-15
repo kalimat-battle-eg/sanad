@@ -8,7 +8,7 @@
 <style>
 :root{--gold:#d4af37;--gold2:#f2dc8c;--em:#0b3b2e;--em2:#062b21}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--em2);color:#f6f1e2;
+html,body{margin:0;height:100%;overflow:hidden;overflow-x:hidden;max-width:100%;background:var(--em2);color:#f6f1e2;
  font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
 #app{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 #stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
@@ -64,7 +64,7 @@ canvas{display:block;width:100%;height:100%}
  border:1px solid rgba(212,175,55,.55);border-radius:18px;padding:8px 16px;max-width:100%;overflow:hidden;
  max-height:clamp(84px,19vh,150px);max-height:clamp(84px,19dvh,150px)}
 #hint{font-size:12px;color:#9fb3a6}
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;overflow-x:hidden;max-width:100vw;
  background:radial-gradient(120% 90% at 50% 30%,rgba(11,59,46,.92),rgba(4,26,20,.97));z-index:20}
 .screen.hide{display:none}
 .hide{display:none!important}
@@ -77,7 +77,7 @@ canvas{display:block;width:100%;height:100%}
 #creditBox p{font-size:11px;line-height:1.55;color:#8fa79a;margin:8px 0 0}
 #creditBox a{color:#d4af37}
 #ver{font-size:11px;color:#6f8579;margin-top:6px}
-.picker{appearance:none;background:rgba(255,255,255,.05);color:#f6f1e2;border:1px solid rgba(212,175,55,.55);
+.picker{appearance:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.05);color:#f6f1e2;border:1px solid rgba(212,175,55,.55);
  border-radius:10px;padding:9px 10px;font-size:14px;font-family:inherit;text-align:right;width:100%;
  display:flex;align-items:center;justify-content:space-between;gap:6px}
 .picker:after{content:'▾';color:#d4af37;font-size:13px}
@@ -93,7 +93,7 @@ canvas{display:block;width:100%;height:100%}
  border-bottom:1px solid rgba(212,175,55,.14);color:#eef3ea;padding:12px 8px;font-family:inherit;font-size:15px;text-align:right}
 .srow b{color:#d4af37;min-width:34px;font-size:13px}
 .srow.on{background:rgba(212,175,55,.12)}
-.card{width:100%;max-width:420px;background:linear-gradient(180deg,rgba(12,64,50,.96),rgba(7,38,29,.98));
+.card{width:100%;max-width:min(420px,100%);min-width:0;background:linear-gradient(180deg,rgba(12,64,50,.96),rgba(7,38,29,.98));
  border:1px solid rgba(212,175,55,.5);border-radius:22px;padding:22px 20px;text-align:center;
  box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
 .card h1{margin:2px 0 4px;font-size:28px;color:var(--gold2);letter-spacing:.5px}
@@ -114,8 +114,10 @@ canvas{display:block;width:100%;height:100%}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .small{font-size:12px;color:#93a89b;margin-top:10px}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#062b21;z-index:30;color:#d4af37;font-size:15px}
-.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px;text-align:right}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0 4px;text-align:right}
 .setgrid label{font-size:12px;color:#b9cbbf;display:flex;flex-direction:column;gap:4px}
+.setgrid select,.setgrid .picker,.setgrid button{width:100%;min-width:0;max-width:100%}
+.setgrid label{min-width:0}
 .setgrid select{appearance:none;background:rgba(255,255,255,.05);color:#f6f1e2;border:1px solid rgba(212,175,55,.4);
  border-radius:10px;padding:9px 10px;font-size:14px;font-family:inherit}
 .seg{display:flex;gap:6px}
@@ -192,8 +194,6 @@ canvas{display:block;width:100%;height:100%}
       <label>الفرق<select id="selTeams"><option value="1" selected>فريق واحد</option><option value="2">فريقين</option><option value="3">3 فرق</option><option value="4">4 فرق</option></select></label>
       <label>المحاولات<select id="selLimit"><option value="0">بدون</option><option value="12">12</option><option value="18" selected>18</option><option value="24">24</option></select></label>
     </div>
-
-    <span id="timerState">مفعّل</span></div>
     <button class="btn" id="startBtn">ابدأي اللعب</button>
     <button class="btn ghost" id="resBtn">نتائجي المحفوظة</button>
     <div class="small">النص العثماني: مشروع تنزيل (Tanzil) — <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> — رخصة المشاع الإبداعي ٣.٠</div>
