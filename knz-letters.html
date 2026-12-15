@@ -97,15 +97,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0804;
   <div id="verdict"></div>
   <div id="scoreCarve">النقاط 0</div>
   <div id="roundPips"></div>
-  <button type="button" id="gear">⚙</button>
-  <div id="ver">v2026-12-16a</div>
+  <div id="ver">v2026-12-16b</div>
 
   <div class="card on" id="startCard">
     <div class="slab">
       <h1>حروف القرآن</h1>
       <p>في كهف منوّر بفوانيس، حجر مكتوب عليه صفات حرف. أربع حروف واقفة على أرض الكهف، دوسي على الحرف اللي الحجر بيوصفه.</p>
       <div class="row">
-        <button type="button" id="surahBtn">السورة</button>
         <select id="selRounds"><option value="6">6 حروف</option><option value="8" selected>8 حروف</option><option value="12">12 حرف</option></select>
       </div>
       <button class="btn" id="startBtn">ادخلي الكهف</button>
@@ -120,13 +118,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0804;
     </div>
   </div>
 
-  <div class="sheet" id="surahSheet">
-    <div class="sheetCard">
-      <input id="surahSearch" type="search" placeholder="ابحثي باسم السورة أو رقمها" />
-      <div class="surahList" id="surahList"></div>
-      <button class="btn" type="button" id="surahClose">إغلاق</button>
-    </div>
-  </div>
 </div>
 <script>/* ===== حروف القرآن — cave of carved letters (rebuild) ===== */
 /* data injected at build time */
@@ -424,6 +415,7 @@ function answer(l,btn){
     var r=btn.getBoundingClientRect();
     burstAt(r.left+r.width/2,r.top+r.height/2);
     chime();
+    paintHud();
     verdict.textContent='صح · '+q.target.c;verdict.className='good';
     st.round++;
     setTimeout(function(){if(st.round>=CFG.rounds)finish();else nextQ()},900);
@@ -431,6 +423,7 @@ function answer(l,btn){
     st.streak=0;
     btn.classList.add('bad');
     thud();
+    paintHud();
     verdict.textContent='لأ · '+q.target.c;verdict.className='bad';
     Array.prototype.forEach.call(stonesEl.children,function(el){
       if(el.dataset.c===q.target.c)el.classList.add('ok');
@@ -455,6 +448,7 @@ function start(){
 
 /* ---------- picker ---------- */
 function openSheet(){
+  if(!surahList)return;
   surahList.innerHTML='';
   Object.keys(SURAH_NAMES).forEach(function(k){
     var b=document.createElement('button');b.type='button';b.className='srow';
@@ -465,19 +459,19 @@ function openSheet(){
   });
   sheet.classList.add('on');
 }
-surahBtn.onclick=openSheet;
-surahClose.onclick=function(){sheet.classList.remove('on')};
-surahSearch.oninput=function(){
-  var v=surahSearch.value.trim();
-  Array.prototype.forEach.call(surahList.children,function(b){
-    b.style.display=(!v||b.textContent.indexOf(v)>=0)?'':'none';
-  });
-};
+if(surahBtn&&surahList&&sheet){surahBtn.onclick=openSheet;
+  surahClose.onclick=function(){sheet.classList.remove('on')};
+  surahSearch.oninput=function(){
+    var v=surahSearch.value.trim();
+    Array.prototype.forEach.call(surahList.children,function(b){
+      b.style.display=(!v||b.textContent.indexOf(v)>=0)?'':'none';
+    });
+  };
+}
 
 /* ---------- boot ---------- */
 (function boot(){
   resize();
-  surahBtn.textContent=shortName(SURAH_NAMES[CFG.surah]||'');
   document.getElementById('startBtn').onclick=start;
   document.getElementById('againBtn').onclick=function(){
     document.getElementById('endCard').classList.remove('on');
