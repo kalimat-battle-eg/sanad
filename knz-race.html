@@ -196,7 +196,7 @@ canvas{display:block;width:100%;height:100%}
       Updates: <a href="https://tanzil.net/updates/" target="_blank" rel="noopener">tanzil.net/updates</a> · License: <a href="https://tanzil.net/text_license" target="_blank" rel="noopener">tanzil.net/text_license</a></p>
     </details>
     <div id="txtver" class="small">النص: مصحف كامل، 114 سورة، v2026-12-14</div>
-    <div id="ver">v2026-12-15a</div>
+    <div id="ver">v2026-12-15m</div>
   </div>
 </div>
 
@@ -3988,7 +3988,7 @@ var renderer,scene,camera;
 var world={horses:[],dust:null,stars:null,lanterns:[],gateGlow:null};
 var tweens=[],bursts=[];
 var camOff={x:0,y:0,z:0},camBaseZ=11.4,timeScale=1;
-var st={running:false,locked:true,turn:0,qi:0,streak:0,timerOn:true,left:0,tid:null,
+var st={running:false,locked:true,turn:0,qi:0,lastPair:null,streak:0,timerOn:true,left:0,tid:null,
         teams:[],pairs:[],pool:[],winner:-1,started:false};
 var quality={dpr:Math.min(window.devicePixelRatio||1,2),frames:0,acc:0,checked:false};
 
@@ -4196,7 +4196,19 @@ function buildPairs(){
   return shuffle(pairs);
 }
 function nextQuestion(){
-  var pr=st.pairs[st.qi%st.pairs.length];
+  if(!st.pairs||!st.pairs.length)return null;
+  /* advance the pair index every time a question is asked; reshuffle at each full cycle
+     so the order never runs back to the same question and never repeats the last one asked */
+  if(st.qi>=st.pairs.length){
+    st.qi=0;
+    st.pairs=shuffle(st.pairs);
+    if(st.pairs.length>1&&st.lastPair&&st.pairs[0]===st.lastPair){
+      var sw=st.pairs[0];st.pairs[0]=st.pairs[1];st.pairs[1]=sw;
+    }
+  }
+  var pr=st.pairs[st.qi];
+  st.qi++;
+  st.lastPair=pr;
   var cand=st.pool.filter(function(t){return t!==pr.c&&t!==pr.p});
   shuffle(cand);
   var opts=[pr.c].concat(cand.slice(0,CFG.plates-1));
