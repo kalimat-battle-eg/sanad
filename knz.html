@@ -187,7 +187,7 @@ canvas{display:block;width:100%;height:100%}
       Updates: <a href="https://tanzil.net/updates/" target="_blank" rel="noopener">tanzil.net/updates</a> · License: <a href="https://tanzil.net/docs/text_license" target="_blank" rel="noopener">tanzil.net/docs/text_license</a></p>
     </details>
     <div id="txtver" class="small">النص: مصحف كامل، 114 سورة، v2026-12-14</div>
-    <div id="ver">v2026-12-15e</div>
+    <div id="ver">v2026-12-15f</div>
   </div>
 </div>
 
@@ -4061,7 +4061,7 @@ function initScene(){
   renderer=new T.WebGLRenderer({antialias:quality.dpr<1.6,powerPreference:'high-performance',alpha:false});
   var SW=stage.clientWidth,SH=stage.clientHeight;
   renderer.setPixelRatio(quality.dpr);renderer.setSize(SW,SH);
-  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.62;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   stage.appendChild(renderer.domElement);
   scene=new T.Scene();scene.fog=new T.Fog(0x051f18,16,42);
@@ -4079,12 +4079,12 @@ function initScene(){
     var et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;et.colorSpace=T.SRGBColorSpace;
     var pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(et).texture;
   }catch(e){}
-  var hemi=new T.HemisphereLight(0xcdf3df,0x123a2c,1.45);scene.add(hemi);
-  scene.add(new T.HemisphereLight(0x5fae8c,0x2a1a08,.7));
-  var dir=new T.DirectionalLight(0xfff0c8,1.5);dir.position.set(3.5,7.5,4.5);dir.castShadow=true;
+  var hemi=new T.HemisphereLight(0xcdf3df,0x123a2c,1.7);scene.add(hemi);
+  scene.add(new T.HemisphereLight(0x5fae8c,0x2a1a08,.95));
+  var dir=new T.DirectionalLight(0xfff0c8,1.75);dir.position.set(3.5,7.5,4.5);dir.castShadow=true;
   dir.shadow.mapSize.width=1024;dir.shadow.mapSize.height=1024;dir.shadow.camera.left=-8;dir.shadow.camera.right=8;
   dir.shadow.camera.top=8;dir.shadow.camera.bottom=-8;dir.shadow.camera.far=30;dir.shadow.bias=-0.0006;scene.add(dir);
-  var warm=new T.PointLight(0xffd98a,1.35,20,2);warm.position.set(0,3.2,1.5);scene.add(warm);hall.warm=warm;
+  var warm=new T.PointLight(0xffd98a,1.6,22,2);warm.position.set(0,3.2,1.5);scene.add(warm);hall.warm=warm;
   var fill=new T.PointLight(0x9fe6ff,.6,16,2);fill.position.set(-4,3,2);scene.add(fill);
   var rim=new T.PointLight(0x8fe0ff,.85,22,2);rim.position.set(0,4.2,-9.5);scene.add(rim);hall.rim=rim;
 
@@ -4244,7 +4244,7 @@ function buildHall(){
   var gem=new T.Mesh(new T.SphereGeometry(.075,10,8),new T.MeshStandardMaterial({color:0x59e0b0,emissive:0x2fbf8f,emissiveIntensity:1.4,roughness:.25,metalness:.3}));
   gem.position.set(0,.62,-.44);chestGrp.add(gem);hall.gem=gem;
   var glow=new T.PointLight(0xffd479,0,7,2);glow.position.set(0,1.2,0);chestGrp.add(glow);hall.chestGlow=glow;
-  var front=new T.PointLight(0xffe0a0,1.6,6,2);front.position.set(0,1.4,1.5);chestGrp.add(front);
+  var front=new T.PointLight(0xffe0a0,2.1,7,2);front.position.set(0,1.4,1.5);chestGrp.add(front);
   scene.add(chestGrp);hall.chest=chestGrp;
 
   var skirt=new T.Mesh(new T.BoxGeometry(13,.12,.24),goldMat);skirt.position.set(0,.1,-7.6);scene.add(skirt);
