@@ -196,7 +196,7 @@ canvas{display:block;width:100%;height:100%}
       Updates: <a href="https://tanzil.net/updates/" target="_blank" rel="noopener">tanzil.net/updates</a> · License: <a href="https://tanzil.net/text_license" target="_blank" rel="noopener">tanzil.net/text_license</a></p>
     </details>
     <div id="txtver" class="small">النص: مصحف كامل، 114 سورة، v2026-12-14</div>
-    <div id="ver">v2026-12-15i</div>
+    <div id="ver">v2026-12-15p</div>
   </div>
 </div>
 
@@ -4059,6 +4059,12 @@ function pool(){
   Object.keys(AYAT).forEach(function(k){AYAT[k].forEach(function(t){if(!_s[t]){_s[t]=1;out.push(t)}})});
   return out;
 }
+/* a real word only: no waqf marks, no standalone diacritics, no empty token */
+var DIAC=/[\u0610-\u061A\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g;
+function isWord(t){
+  var s=String(t==null?'':t).replace(DIAC,'').replace(/[^\u0621-\u064A\u0671-\u06D3\u0671]/g,'');
+  return s.length>=2;
+}
 function buildQuestion(kind,ai){
   var arr=(AYAT[CFG.surah]||[]).slice(CFG.from-1,CFG.to);
   if(!arr.length)return null;
@@ -4071,12 +4077,23 @@ function buildQuestion(kind,ai){
   /* missing word */
   var w=words(arr[i]);
   if(w.length<3)return buildQuestion('next',i);
-  var wi=1+Math.floor(Math.random()*(w.length-1));
+  /* choose the missing word from real words only, so the tile is never a waqf mark */
+  var ok=[];
+  for(var k=0;k<w.length;k++)if(isWord(w[k]))ok.push(k);
+  if(!ok.length)return buildQuestion('next',i);
+  var after=ok.filter(function(k){return k>0});
+  var pickFrom=after.length?after:ok;
+  var wi=pickFrom[Math.floor(Math.random()*pickFrom.length)];
   var correct=w[wi];
   var shown=w.slice(0,wi).join(' ')+' ﹏ '+w.slice(wi+1).join(' ');
-  var ws=[];p.forEach(function(t){words(t).forEach(function(x){if(x!==correct&&ws.indexOf(x)<0)ws.push(x)})});
+  var ws=[];p.forEach(function(t){words(t).forEach(function(x){if(x!==correct&&isWord(x)&&ws.indexOf(x)<0)ws.push(x)})});
   shuffle(ws);
-  return {ask:'إيه الكلمة الناقصة؟',prompt:shown,correct:correct,opts:shuffle([correct].concat(ws.slice(0,3)))};
+  var q={ask:'إيه الكلمة الناقصة؟',prompt:shown,correct:correct,opts:shuffle([correct].concat(ws.slice(0,3)))};
+  /* reject anything that is not a real word on either side */
+  var bad=!isWord(q.correct)||q.opts.length<2;
+  q.opts.forEach(function(o){if(!isWord(o))bad=true});
+  if(bad)return buildQuestion('next',i);
+  return q;
 }
 
 /* ---------- plates / fit ---------- */
