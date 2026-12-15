@@ -23,6 +23,13 @@ canvas{display:block;width:100%;height:100%}
 .cel.on{opacity:1}
 #cine{position:fixed;inset:0;background:#04120d;opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:15}
 #cine.on{opacity:1}
+.conf{position:fixed;top:-12vh;width:8px;height:13px;border-radius:2px;pointer-events:none;z-index:25;opacity:0;
+ animation:confFall linear forwards}
+@keyframes confFall{0%{opacity:0;transform:translateY(0) rotate(0)}10%{opacity:1}100%{opacity:.85;transform:translateY(120vh) rotate(720deg)}}
+.card{animation:cardIn .45s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes cardIn{0%{transform:scale(.87) translateY(16px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+.stars i.on{animation:starpop .6s cubic-bezier(.2,1.5,.4,1) both,starGlow 1.6s ease-in-out .5s infinite alternate}
+@keyframes starGlow{from{text-shadow:0 0 12px rgba(242,220,140,.55)}to{text-shadow:0 0 26px rgba(242,220,140,.95)}}
 #hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
 .chip{background:rgba(6,43,33,.72);border:1px solid rgba(212,175,55,.45);border-radius:999px;padding:6px 12px;
  font-size:13px;display:flex;gap:6px;align-items:center;backdrop-filter:blur(6px)}
@@ -187,7 +194,7 @@ canvas{display:block;width:100%;height:100%}
       Updates: <a href="https://tanzil.net/updates/" target="_blank" rel="noopener">tanzil.net/updates</a> · License: <a href="https://tanzil.net/docs/text_license" target="_blank" rel="noopener">tanzil.net/docs/text_license</a></p>
     </details>
     <div id="txtver" class="small">النص: مصحف كامل، 114 سورة، v2026-12-14</div>
-    <div id="ver">v2026-12-15f</div>
+    <div id="ver">v2026-12-15g</div>
   </div>
 </div>
 
@@ -4190,6 +4197,19 @@ function buildHall(){
     var split=new T.Mesh(new T.BoxGeometry(.035,OH-.16,.04),new T.MeshStandardMaterial({color:0x03140f,roughness:.6,metalness:.2}));
     split.position.set(OW/2,OH/2,.07);pivot.add(split);
     var knob=new T.Mesh(new T.SphereGeometry(.07,10,8),goldMat);knob.position.set(OW/2+.12,OH*0.48,.09);pivot.add(knob);
+    [-1,1].forEach(function(sd2){
+      var cx2=OW/2+sd2*(leafW/2-.01);
+      for(var rr=0;rr<3;rr++)for(var cc=0;cc<2;cc++){
+        var st=new T.Mesh(new T.SphereGeometry(.032,8,6),goldMat);
+        st.position.set(cx2+(cc?.15:-.15),OH*(0.22+rr*0.17),.075);pivot.add(st);
+      }
+    });
+    var med=new T.Mesh(new T.TorusGeometry(.16,.026,8,22),goldMat);med.position.set(OW/2,OH*0.74,.078);pivot.add(med);
+    var medGem=new T.Mesh(new T.SphereGeometry(.055,10,8),new T.MeshStandardMaterial({color:0x2fbf8f,emissive:0x1f8f6a,emissiveIntensity:1.3,roughness:.3,metalness:.3}));
+    medGem.position.set(OW/2,OH*0.74,.078);pivot.add(medGem);
+    var step=new T.Mesh(new T.BoxGeometry(OW+.22,.09,.44),new T.MeshStandardMaterial({color:0x2a6b56,roughness:.82,metalness:.18}));
+    step.position.set(x0,.045,DZ+.36);step.receiveShadow=true;scene.add(step);
+    var stepTrim=new T.Mesh(new T.BoxGeometry(OW+.26,.022,.07),goldMat);stepTrim.position.set(x0,.092,DZ+.57);scene.add(stepTrim);
     scene.add(pivot);
     var arch=new T.Mesh(new T.TorusGeometry(.78,.055,10,26,Math.PI),goldMat);
     arch.position.set(x0,OH-.02,DZ+.30);scene.add(arch);
@@ -4246,6 +4266,16 @@ function buildHall(){
   var glow=new T.PointLight(0xffd479,0,7,2);glow.position.set(0,1.2,0);chestGrp.add(glow);hall.chestGlow=glow;
   var front=new T.PointLight(0xffe0a0,2.1,7,2);front.position.set(0,1.4,1.5);chestGrp.add(front);
   scene.add(chestGrp);hall.chest=chestGrp;
+  /* gold bars stacked beside the chest, on the plinth */
+  [[-.82,.50,-.30],[-.70,.50,-.18],[-.76,.585,-.24],[-.84,.585,-.34]].forEach(function(b){
+    var bar=new T.Mesh(new T.BoxGeometry(.30,.08,.16),goldMat);
+    bar.position.set(1.55+b[0],b[1],-2.6+b[2]);bar.rotation.y=b[0]*.4;bar.castShadow=true;scene.add(bar);
+  });
+  /* loose jewels */
+  [[.78,.52,.18,0xd23b5a],[.88,.52,.02,0x2fbf8f],[.72,.52,-.12,0x4b7bd8]].forEach(function(j){
+    var g2=new T.Mesh(new T.SphereGeometry(.055,10,8),new T.MeshStandardMaterial({color:j[3],emissive:j[3],emissiveIntensity:.85,roughness:.2,metalness:.4}));
+    g2.position.set(1.55+j[0],j[1],-2.6+j[2]);scene.add(g2);
+  });
 
   var skirt=new T.Mesh(new T.BoxGeometry(13,.12,.24),goldMat);skirt.position.set(0,.1,-7.6);scene.add(skirt);
   var back=new T.Mesh(new T.BoxGeometry(16,7,.5),new T.MeshStandardMaterial({color:0x1b5a46,roughness:.9,metalness:.08}));
@@ -4373,6 +4403,22 @@ function burst(x,y,z,color,count){
   bursts.push({pts:pts,vel:vel,life:0,max:1.6});
 }
 function flash(){flashEl.classList.add('on');setTimeout(function(){flashEl.classList.remove('on')},520)}
+/* gold confetti for the win screen */
+function confetti(n){
+  var cols=['#f2dc8c','#d4af37','#2fbf8f','#fff8e1','#c9a227'];
+  for(var i=0;i<(n||46);i++){
+    var d=document.createElement('i');d.className='conf';
+    d.style.left=(Math.random()*100)+'vw';
+    d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.8+Math.random()*1.6)+'s';
+    d.style.animationDelay=(Math.random()*0.7)+'s';
+    d.style.width=(5+Math.random()*6)+'px';
+    d.style.height=(9+Math.random()*10)+'px';
+    d.style.transform='rotate('+(Math.random()*180)+'deg)';
+    document.body.appendChild(d);
+    setTimeout(function(el){return function(){if(el.parentNode)el.parentNode.removeChild(el)}}(d),4200);
+  }
+}
 function beep(freq,dur,type){
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!beep.ac)beep.ac=new AC();
     var ac=beep.ac,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=freq;
@@ -4472,6 +4518,7 @@ function levelEnd(win){
     var L=LEVELS[st.li];
     var filled=st.qi>=st.qs.length;
     if(filled){
+      confetti(52);
       var cel=document.getElementById('celebrate');
       if(cel){cel.classList.add('on');setTimeout(function(){cel.classList.remove('on')},520);
         setTimeout(function(){cel.classList.add('on')},700);
