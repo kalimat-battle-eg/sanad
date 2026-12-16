@@ -49,6 +49,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#141a3a;
 #floorMarks i{width:8px;height:11px;border-radius:2px;background:rgba(255,214,150,.20);
  box-shadow:inset 0 0 0 1px rgba(255,214,150,.45)}
 #floorMarks i.on{background:linear-gradient(180deg,#ffd79a,#c98a4e);box-shadow:0 0 8px rgba(255,207,125,.8)}
+#ver{margin-top:10px;font-size:9px;color:rgba(255,214,150,.45)}
 
 /* ---- start / end ---- */
 .card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
@@ -107,6 +108,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#141a3a;
         <span class="rlab">إلى آية</span><select id="selTo"></select>
       </div>
       <button class="btn" id="startBtn" disabled>بنجهّز…</button>
+      <div id="ver">v2026-12-16d</div>
     </div>
   </div>
 
@@ -158,10 +160,59 @@ try{var _ls=localStorage.getItem('knz.tower.surah');if(_ls)CFG.surah=String(_ls)
 function surahFile(k){return 'quran/'+('00'+k).slice(-3)+'.json'}
 function ensureSurah(k){
   if(AYAT[k]&&AYAT[k].length)return Promise.resolve(AYAT[k]);
-  return fetch(surahFile(k),{cache:'force-cache'}).then(function(r){
-    if(!r.ok)throw new Error('surah '+r.status);return r.json();
-  }).then(function(j){if(!j||!j.ayat||!j.ayat.length)throw new Error('empty');AYAT[k]=j.ayat;return j.ayat});
+  var tries=0;
+  function attempt(){
+    tries++;
+    return fetch(surahFile(k),{cache:'force-cache'}).then(function(r){
+      if(!r.ok)throw new Error('surah '+r.status);return r.json();
+    }).then(function(j){
+      if(!j||!j.ayat||!j.ayat.length)throw new Error('empty');
+      AYAT[k]=j.ayat;return j.ayat;
+    });
+  }
+  function retry(err){
+    if(tries<3)return new Promise(function(res){setTimeout(res,300*tries)}).then(attempt).catch(retry);
+    throw err;
+  }
+  return attempt().catch(retry);;
 }
+
+function toast(msg){
+  var d=document.getElementById('__toast');
+  if(!d){
+    d=document.createElement('div');d.id='__toast';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:9999;max-width:86%;'+
+      'padding:11px 16px;border-radius:12px;font-family:inherit;font-size:13.5px;line-height:1.7;text-align:center;'+
+      'color:#2a1c0c;background:linear-gradient(180deg,#f7e4ae,#e6c879);border:1px solid rgba(120,84,40,.55);'+
+      'box-shadow:0 10px 24px rgba(30,18,6,.45);opacity:0;transition:opacity .25s;pointer-events:none';
+    document.body.appendChild(d);
+  }
+  d.textContent=msg;d.style.opacity='1';
+  clearTimeout(d._t);d._t=setTimeout(function(){d.style.opacity='0'},3800);
+}
+
+function pickSurah(k,CFGX,storeKey){
+  var btn=document.getElementById('surahBtn');
+  var prevLabel=btn?btn.textContent:'';
+  var prev=CFGX?String(CFGX.surah):'112';
+  var _sh=document.getElementById('surahSheet');if(_sh){_sh.classList.remove('on');_sh.classList.add('hide')}
+  if(btn){btn.disabled=true;btn.textContent='بحمّل…'}
+  return ensureSurah(k).then(function(){
+    if(CFGX)CFGX.surah=String(k);
+    try{if(storeKey)localStorage.setItem(storeKey,k)}catch(e){}
+    if(btn){btn.textContent=shortName(SURAH_NAMES[k]||'');btn.disabled=false}
+    fillRange();
+  }).catch(function(){
+    if(btn){btn.textContent=prevLabel||shortName(SURAH_NAMES[prev]||'');btn.disabled=false}
+    toast('مش قادر أجيب السورة، جرّبي تاني');
+    if(String(prev)!=='112'){ensureSurah('112').catch(function(){})}
+  });
+}
+
+window.addEventListener('unhandledrejection',function(e){
+  try{e.preventDefault()}catch(_){}
+  try{toast('مش قادر أجيب السورة، جرّبي تاني')}catch(_){}
+});
 
 /* ---------- words: waqf marks and diacritics are never words ---------- */
 var DIAC=/[\u0610-\u061A\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g;
@@ -532,13 +583,7 @@ function openSheet(){
     var b=document.createElement('button');b.type='button';b.className='srow';
     b.textContent=k+' · '+shortName(SURAH_NAMES[k]);
     if(String(k)===String(CFG.surah))b.classList.add('sel');
-    b.onclick=function(){
-      CFG.surah=k;
-      try{localStorage.setItem('knz.tower.surah',k)}catch(e){}
-      document.getElementById('surahBtn').textContent=shortName(SURAH_NAMES[k]);
-      sheet.classList.remove('on');
-      ensureSurah(k).then(fillRange);
-    };
+    b.onclick=function(){ pickSurah(k,CFG,'knz.tower.surah'); };
     list.appendChild(b);
   });
   sheet.classList.add('on');

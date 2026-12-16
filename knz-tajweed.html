@@ -169,11 +169,43 @@ try{var _ls=localStorage.getItem('knz.tjw.surah');if(_ls)CFG.surah=String(_ls)}c
 function surahFile(k){return 'quran/'+('00'+k).slice(-3)+'.json'}
 function ensureSurah(k){
   if(AYAT[k]&&AYAT[k].length)return Promise.resolve(AYAT[k]);
-  return fetch(surahFile(k),{cache:'force-cache'}).then(function(r){
-    if(!r.ok)throw new Error('surah '+r.status);return r.json();
-  }).then(function(j){if(!j||!j.ayat||!j.ayat.length)throw new Error('empty');AYAT[k]=j.ayat;return j.ayat})
-   .catch(function(e){if(String(k)==='112'&&FB112.length){AYAT[k]=FB112;return FB112}throw e});
+  var tries=0;
+  function attempt(){
+    tries++;
+    return fetch(surahFile(k),{cache:'force-cache'}).then(function(r){
+      if(!r.ok)throw new Error('surah '+r.status);return r.json();
+    }).then(function(j){
+      if(!j||!j.ayat||!j.ayat.length)throw new Error('empty');
+      AYAT[k]=j.ayat;return j.ayat;
+    });
+  }
+  function retry(err){
+    if(tries<3)return new Promise(function(res){setTimeout(res,300*tries)}).then(attempt).catch(retry);
+    throw err;
+  }
+  return attempt().catch(retry)
+   .catch(function(e){if(String(k)==='112'&&typeof FB112!=='undefined'&&FB112.length){AYAT[k]=FB112;return FB112}throw e});;
 }
+
+function toast(msg){
+  var d=document.getElementById('__toast');
+  if(!d){
+    d=document.createElement('div');d.id='__toast';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:9999;max-width:86%;'+
+      'padding:11px 16px;border-radius:12px;font-family:inherit;font-size:13.5px;line-height:1.7;text-align:center;'+
+      'color:#2a1c0c;background:linear-gradient(180deg,#f7e4ae,#e6c879);border:1px solid rgba(120,84,40,.55);'+
+      'box-shadow:0 10px 24px rgba(30,18,6,.45);opacity:0;transition:opacity .25s;pointer-events:none';
+    document.body.appendChild(d);
+  }
+  d.textContent=msg;d.style.opacity='1';
+  clearTimeout(d._t);d._t=setTimeout(function(){d.style.opacity='0'},3800);
+}
+
+
+window.addEventListener('unhandledrejection',function(e){
+  try{e.preventDefault()}catch(_){}
+  try{toast('مش قادر أجيب السورة، جرّبي تاني')}catch(_){}
+});
 /* ---------- the tajweed markers, read straight off the written word ---------- */
 var RULES=[
   {id:'madd-alif',name:'مد بالألف',test:function(w){return /َ[اىٰ]/.test(w)}},
@@ -714,12 +746,19 @@ function openSheet(){
   sheet.classList.add('on');
 }
 function pickSurah(k){
-  CFG.surah=String(k);CFG.from=1;CFG.to=4;
-  try{localStorage.setItem('knz.tjw.surah',CFG.surah)}catch(e){}
-  document.getElementById('surahBtn').textContent=shortName(SURAH_NAMES[k]||'');
+  var btn=document.getElementById('surahBtn'),prevLabel=btn?btn.textContent:'';
   sheet.classList.remove('on');
-  ensureSurah(CFG.surah).then(function(a){CFG.to=Math.min(4,a.length);fillRange();showFileSheet();})
-    .catch(function(){document.getElementById('surahBtn').textContent='مش لاقي السورة'})
+  if(btn){btn.disabled=true;btn.textContent='بحمّل…'}
+  ensureSurah(k).then(function(a){
+    CFG.surah=String(k);CFG.from=1;CFG.to=Math.min(4,a.length);
+    try{localStorage.setItem('knz.tjw.surah',CFG.surah)}catch(e){}
+    if(btn){btn.textContent=shortName(SURAH_NAMES[k]||'');btn.disabled=false}
+    fillRange();showFileSheet();
+  }).catch(function(){
+    if(btn){btn.textContent=prevLabel;btn.disabled=false}
+    toast('مش قادر أجيب السورة، جرّبي تاني');
+    if(String(CFG.surah)!=='112'){ensureSurah('112').catch(function(){})}
+  });
 }
 function fillRange(){
   var arr=AYAT[CFG.surah]||[],n=arr.length||1;
