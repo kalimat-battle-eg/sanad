@@ -23,18 +23,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b3a63;
 .stoneWord.shake{animation:stn .3s 2}
 @keyframes stn{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
 #hint{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:#fff4dc;
- background:rgba(50,36,22,.42);padding:4px 12px;border-radius:999px;white-space:nowrap;opacity:.9}
+ background:rgba(50,36,22,.42);padding:4px 12px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .5s}
+#hint.on{opacity:.9}
 #verdict{position:absolute;left:50%;transform:translateX(-50%);font-size:12.5px;padding:3px 12px;border-radius:999px;
  opacity:0;transition:opacity .2s;white-space:nowrap}
 #verdict.good{opacity:1;background:rgba(255,255,255,.86);color:#1b6a4d;border:1px solid rgba(27,106,77,.45)}
 #verdict.bad{opacity:1;background:rgba(255,255,255,.86);color:#9a3030;border:1px solid rgba(154,48,48,.45)}
-#dots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding:5px 12px;border-radius:999px;
+#dots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding:5px 12px;border-radius:999px;opacity:0;transition:opacity .5s}
+#dots.on{opacity:1}
+#dots{
  background:rgba(255,244,214,.92);border:1px solid rgba(140,96,40,.55);box-shadow:0 2px 8px rgba(30,10,20,.35)}
 #dots i{width:8px;height:8px;border-radius:50%;background:rgba(120,90,50,.22);box-shadow:inset 0 0 0 1px rgba(120,80,40,.55)}
 #dots i.on{background:#b8862c;box-shadow:0 0 6px rgba(184,134,44,.6)}
 
 .card{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;
- background:radial-gradient(circle at 50% 45%,rgba(52,34,18,.93),rgba(8,6,4,.97));opacity:0;pointer-events:none;transition:opacity .3s}
+ background:radial-gradient(circle at 50% 45%,rgba(40,26,14,.50),rgba(8,6,4,.62));opacity:0;pointer-events:none;transition:opacity .3s}
 .card.on{opacity:1;pointer-events:auto}
 .slab{width:min(430px,92vw);padding:20px 18px;text-align:center;
  background:linear-gradient(180deg,#4a3520,#2a1c0f 60%,#1d1309);border:2px solid #6b4c26;border-radius:20px;
@@ -62,10 +65,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b3a63;
 .warn{margin:10px 0 12px;padding:9px 11px;font-size:12.5px;line-height:1.7;color:#ffe7bb;
  background:rgba(120,72,24,.35);border:1px solid rgba(230,186,110,.55);border-radius:10px;text-align:center}
 #arrival{position:absolute;left:50%;top:62%;transform:translateX(-50%);text-align:center;
- opacity:0;pointer-events:none;transition:opacity .6s;width:86%}
+ opacity:0;pointer-events:none;transition:opacity .6s;width:86%;padding:14px 8px 16px;
+ background:radial-gradient(ellipse at 50% 46%,rgba(58,36,16,.46),rgba(58,36,16,.26) 52%,rgba(58,36,16,0) 76%)}
 #arrival.on{opacity:1;pointer-events:auto}
-.arrT{font-size:34px;color:#ffe6a8;text-shadow:0 2px 10px rgba(120,70,20,.65),0 0 26px rgba(255,210,130,.55)}
-.arrL{margin-top:6px;font-size:13.5px;color:#fff3d4;text-shadow:0 1px 6px rgba(90,54,20,.8)}
+.arrT{font-size:34px;color:#ffeec2;text-shadow:0 2px 3px rgba(48,26,8,.85),0 4px 14px rgba(60,32,10,.75),0 0 28px rgba(255,214,140,.45)}
+.arrL{margin-top:6px;font-size:13.5px;color:#fff8e4;text-shadow:0 1px 2px rgba(48,26,8,.9),0 2px 9px rgba(60,32,10,.8)}
 .arrB{margin-top:14px;font-family:inherit;font-size:14px;color:#2a1c0c;padding:9px 22px;border-radius:12px;
  border:1px solid rgba(120,84,40,.6);background:linear-gradient(180deg,#f2dc8c,#c9a227);cursor:pointer;
  box-shadow:0 6px 14px rgba(40,24,10,.4),inset 0 1px 0 rgba(255,255,255,.5)}
@@ -678,6 +682,7 @@ function drawGate(t){
   }
 }
 function drawTraveler(t){
+  if(!st.running&&!st.arrived)return;
   var py=st.walkPos||(roadBot()+H*0.035);
   var f=(py-roadTop())/(roadBot()-roadTop());if(f<0)f=0;if(f>1)f=1;
   var roadCx=W*0.5+W*0.10*Math.sin(f*3.4+0.4);
@@ -887,6 +892,8 @@ function start(){
   st.running=true;st.leg=0;st.step=0;st.wordsTotal=0;st.stage=0;st.fade=0;
   st.walkPos=H*0.955;st.walkTo=st.walkPos;st.moving=false;
   document.getElementById('startCard').classList.remove('on');
+  if(hintEl)hintEl.classList.add('on');
+  if(dotsEl)dotsEl.classList.add('on');
   document.getElementById('endCard').classList.remove('on');
   paintDots();
   st.q=buildQ();st.locked=false;renderQ();
