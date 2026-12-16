@@ -1,6 +1,6 @@
-var C='sanad-v58';
+var C='sanad-v59';
 var FILES=['./','index.html','app.html','manifest.webmanifest','logo.svg','1-app.1fa7793b.css','2-app.0a4889b0.js','3-icon-192.png','4-icon-512.png','5-icon-maskable-512.png','6-apple-touch-icon.png','polish.css','polish.js','help.js','extras.css','extras.js','quran.js','payfix.js','join.html','turn.json',
-'knz.html','knz-kanz.html','knz-tajweed.html','knz-rihla.html','knz-memory.html','knz-order.html','knz-expert.html','knz-mut.html','knz-nasikh.html','knz-race.html','knz-tower.html','knz-wheel.html','knz-world.html','knz-letters.html'];
+'knz-games.html','knz.html','knz-kanz.html','knz-tajweed.html','knz-rihla.html','knz-memory.html','knz-order.html','knz-expert.html','knz-mut.html','knz-nasikh.html','knz-race.html','knz-tower.html','knz-wheel.html','knz-world.html','knz-letters.html'];
 var QURAN=[];
 (function(){for(var i=1;i<=114;i++)QURAN.push('quran/'+('00'+i).slice(-3)+'.json')})();
 function addOne(c,u){return c.add(new Request(u,{cache:'reload'})).catch(function(){return c.add(new Request(u)).catch(function(){})})}
