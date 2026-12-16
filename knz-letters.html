@@ -135,7 +135,7 @@ var LETTERS='منلربتكوهيدجسعفصقحطذثشضظغخزءأإ';
 function cleanOf(w){return KNZQ.cleanWord(w).replace(/[^\u0621-\u064A]/g,'')}
 function pickAyah(used){
   var arr=KNZQ.AYAT[CFG.surah]||[],lo=Math.max(1,CFG.from),hi=Math.min(CFG.to,arr.length),cand=[];
-  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=5)cand.push(i)}
+  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=3)cand.push(i)}
   if(!cand.length)return null;
   if(used){var fresh=cand.filter(function(n){return !used[n]});if(fresh.length)cand=fresh;else return null;}
   return cand[Math.floor(Math.random()*cand.length)];
@@ -144,12 +144,12 @@ function buildQ(no){
   var arr=KNZQ.AYAT[CFG.surah]||[];
   var body=KNZQ.ayahBody(arr[no-1],CFG.surah,no).body;
   var ws=KNZQ.wordsOf(body).filter(function(w){return cleanOf(w).length>=2});
-  if(ws.length<4)return null;
+  if(ws.length<3)return null;
   var letters=KNZQ.shuffle(LETTERS.split(''));
   for(var li=0;li<letters.length;li++){
     var L=letters[li],hit=[],miss=[];
     for(var i=0;i<ws.length;i++){(cleanOf(ws[i]).indexOf(L)>=0?hit:miss).push(ws[i])}
-    if(hit.length===1&&miss.length>=3){
+    if(hit.length===1&&miss.length>=2){
       var opts=KNZQ.shuffle(miss.slice()).slice(0,3);
       return {body:body,letter:L,word:hit[0],opts:opts};
     }

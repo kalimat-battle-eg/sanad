@@ -133,7 +133,7 @@ function syncBsm(){
 function fitBook(el){var f=16.5;el.style.fontSize=f+'px';while(f>10.5&&el.scrollWidth>el.clientWidth+1){f-=0.5;el.style.fontSize=f+'px'}}
 function pickAyah(used){
   var arr=KNZQ.AYAT[CFG.surah]||[],lo=Math.max(1,CFG.from),hi=Math.min(CFG.to,arr.length),cand=[];
-  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=4)cand.push(i)}
+  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=3)cand.push(i)}
   if(!cand.length)return null;
   if(used){var fresh=cand.filter(function(n){return !used[n]});if(fresh.length)cand=fresh;else return null;}
   return cand[Math.floor(Math.random()*cand.length)];
@@ -147,11 +147,11 @@ function buildQ(no){
   if(!idx.length)return null;
   var k=idx[Math.floor(Math.random()*idx.length)],right=parts[k];
   var others=parts.filter(function(w,i){return i!==k&&w!==right});
-  if(others.length<3)return null;
+  if(others.length<2)return null;
   var pool=KNZQ.shuffle(others.slice());
   var seen={},opts=[];
   for(var j=0;j<pool.length&&opts.length<3;j++){if(seen[pool[j]])continue;seen[pool[j]]=1;opts.push(pool[j])}
-  if(opts.length<3)return null;
+  if(opts.length<2)return null;
   var shown=parts.slice();shown[k]='\u2026\u2026\u2026';
   return {body:shown.join(' '),word:right,opts:opts};
 }

@@ -147,7 +147,7 @@ function lightTrack(n){
 }
 function pickAyah(used){
   var arr=KNZQ.AYAT[CFG.surah]||[],lo=Math.max(1,CFG.from),hi=Math.min(CFG.to,arr.length),cand=[];
-  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=4)cand.push(i)}
+  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=3)cand.push(i)}
   if(!cand.length)return null;
   if(used){var fresh=cand.filter(function(n){return !used[n]});if(fresh.length)cand=fresh;else return null;}
   return cand[Math.floor(Math.random()*cand.length)];
@@ -156,7 +156,7 @@ function buildQ(no){
   var arr=KNZQ.AYAT[CFG.surah]||[];
   var body=KNZQ.ayahBody(arr[no-1],CFG.surah,no).body;
   var parts=String(body).split(/\s+/).filter(function(w){return w});
-  if(parts.length<4)return null;
+  if(parts.length<3)return null;
   var k=1+Math.floor(Math.random()*(parts.length-1));
   var right=parts[k],prefix=parts.slice(0,k).join(' ');
   var others=parts.filter(function(w,i){return i!==k&&w!==right});

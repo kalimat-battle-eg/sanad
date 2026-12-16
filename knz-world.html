@@ -135,7 +135,7 @@ var LETTERS='منلربتكوهيدجسعفصقحط';
 function cleanOf(w){return KNZQ.cleanWord(w).replace(/[^\u0621-\u064A]/g,'')}
 function pickAyah(minW,used){
   var arr=KNZQ.AYAT[CFG.surah]||[],lo=Math.max(1,CFG.from),hi=Math.min(CFG.to,arr.length),cand=[];
-  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=minW)cand.push(i)}
+  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=Math.min(minW,3))cand.push(i)}
   if(!cand.length)return null;
   if(used){var fresh=cand.filter(function(n){return !used[n]});if(fresh.length)cand=fresh;else return null;}
   return cand[Math.floor(Math.random()*cand.length)];
@@ -143,14 +143,14 @@ function pickAyah(minW,used){
 function qGap(no){
   var arr=KNZQ.AYAT[CFG.surah]||[],body=KNZQ.ayahBody(arr[no-1],CFG.surah,no).body;
   var parts=String(body).split(/\s+/).filter(function(w){return w});
-  if(parts.length<4)return null;
+  if(parts.length<3)return null;
   var idx=[];for(var i=1;i<parts.length;i++){if(cleanOf(parts[i]).length>=2)idx.push(i)}
   if(!idx.length)return null;
   var k=idx[Math.floor(Math.random()*idx.length)],right=parts[k];
   var others=parts.filter(function(w,i){return i!==k&&w!==right});
   var opts=[],seen={};
   KNZQ.shuffle(others.slice()).forEach(function(w){if(!seen[w]&&opts.length<3){seen[w]=1;opts.push(w)}});
-  if(opts.length<3)return null;
+  if(opts.length<2)return null;
   var shown=parts.slice();shown[k]='\u2026\u2026\u2026';
   return {type:'gap',ask:'إيه الكلمة الناقصة؟',body:shown.join(' '),word:right,opts:opts};
 }
@@ -167,18 +167,18 @@ function qNext(no){
     var line=KNZQ.ayahBody(arr[pool[j]-1],CFG.surah,pool[j]).body;
     if(line!==right&&opts.indexOf(line)<0)opts.push(line);
   }
-  if(opts.length<3)return null;
+  if(opts.length<2)return null;
   return {type:'next',ask:'إيه الآية اللي بعد دي؟',body:shown,word:right,opts:opts.slice(1)};
 }
 function qLetter(no){
   var arr=KNZQ.AYAT[CFG.surah]||[],body=KNZQ.ayahBody(arr[no-1],CFG.surah,no).body;
   var ws=KNZQ.wordsOf(body).filter(function(w){return cleanOf(w).length>=2});
-  if(ws.length<4)return null;
+  if(ws.length<3)return null;
   var letters=KNZQ.shuffle(LETTERS.split(''));
   for(var li=0;li<letters.length;li++){
     var L=letters[li],hit=[],miss=[];
     for(var i=0;i<ws.length;i++){(cleanOf(ws[i]).indexOf(L)>=0?hit:miss).push(ws[i])}
-    if(hit.length===1&&miss.length>=3){
+    if(hit.length===1&&miss.length>=2){
       return {type:'letter',ask:'دوسي على الكلمة اللي فيها حرف «'+L+'»',body:body,word:hit[0],opts:KNZQ.shuffle(miss.slice()).slice(0,3)};
     }
   }
@@ -187,7 +187,7 @@ function qLetter(no){
 function buildOne(used){
   var kinds=KNZQ.shuffle(['gap','next','letter']);
   for(var t=0;t<kinds.length;t++){
-    var no=pickAyah(kinds[t]==='next'?3:4,used);
+    var no=pickAyah(kinds[t]==='next'?3:3,used);
     if(!no)continue;
     var q=kinds[t]==='gap'?qGap(no):(kinds[t]==='next'?qNext(no):qLetter(no));
     if(q){used[no]=1;return q}

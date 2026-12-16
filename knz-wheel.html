@@ -148,7 +148,7 @@ function makeWheel(){
 }
 function pickAyah(used){
   var arr=KNZQ.AYAT[CFG.surah]||[],lo=Math.max(1,CFG.from),hi=Math.min(CFG.to,arr.length),cand=[];
-  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=4)cand.push(i)}
+  for(var i=lo;i<=hi;i++){var b=KNZQ.ayahBody(arr[i-1],CFG.surah,i),ws=KNZQ.wordsOf(b.body);if(ws.length>=3)cand.push(i)}
   if(!cand.length)return null;
   if(used){var fresh=cand.filter(function(n){return !used[n]});if(fresh.length)cand=fresh;else return null;}
   return cand[Math.floor(Math.random()*cand.length)];
@@ -157,7 +157,7 @@ function buildQ(no){
   var arr=KNZQ.AYAT[CFG.surah]||[];
   var body=KNZQ.ayahBody(arr[no-1],CFG.surah,no).body;
   var ws=KNZQ.wordsOf(body);
-  if(ws.length<4)return null;
+  if(ws.length<3)return null;
   var inAyah={};ws.forEach(function(w){inAyah[w]=1});
   var foreign=[];
   for(var i=1;i<=arr.length;i++){
@@ -168,7 +168,7 @@ function buildQ(no){
   if(!foreign.length)return null;
   var odd=foreign[Math.floor(Math.random()*foreign.length)];
   var three=KNZQ.shuffle(ws.slice()).slice(0,3);
-  if(three.length<3)return null;
+  if(three.length<2)return null;
   return {body:body,odd:odd,opts:three};
 }
 function renderQ(){
