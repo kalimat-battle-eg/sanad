@@ -89,6 +89,7 @@ select,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px s
 <script src="3d.min.js"></script>
 <script src="knz3d.js"></script>
 <script src="knzq.js"></script>
+<script src="knzg.js"></script>
 <script>
 (function(){
 var CFG={surah:'112',from:1,to:4,rounds:3,startLabel:'ابدئي'};
@@ -153,6 +154,7 @@ function renderRound(){
     gridEl.appendChild(b);
   });
   syncBsm();
+  if(window.KNZG)KNZG.afterRender(null);
 }
 function tap(el){
   if(!st.running||st.busy||el.classList.contains('ok')||el.classList.contains('sel'))return;
@@ -161,7 +163,7 @@ function tap(el){
   var a=st.open[0],b=st.open[1];st.open=[];st.busy=true;
   if(a.dataset.no===b.dataset.no){
     setTimeout(function(){
-      a.classList.add('ok');b.classList.add('ok');
+      a.classList.add('ok');b.classList.add('ok');if(window.KNZG)KNZG.hit();
       var arr=KNZQ.AYAT[CFG.surah]||[];
       var line=KNZQ.ayahBody(arr[+a.dataset.no-1],CFG.surah,+a.dataset.no).body;
       var bk=document.getElementById('book');var d=document.createElement('div');d.textContent=line;bk.appendChild(d);
@@ -174,6 +176,7 @@ function tap(el){
       }
     },380);
   }else{
+    if(window.KNZG)KNZG.miss();
     setTimeout(function(){a.classList.remove('sel');b.classList.remove('sel');st.busy=false},700);
   }
   paintDots();
@@ -185,6 +188,7 @@ function paintDots(){
 function finish(){
   st.running=false;gridEl.innerHTML='';
   document.getElementById('endLine').textContent='لمّيتِ '+KNZQ.arNum(st.done)+' آية · '+KNZQ.shortName(KNZQ.SURAH_NAMES[CFG.surah]||'');
+  if(window.KNZG)KNZG.end(null);
   endCard.classList.add('on');
 }
 function start(){
@@ -198,6 +202,7 @@ function start(){
   var per=3;
   for(var i=0;i<all.length;i+=per)st.queue.push(all.slice(i,i+per));
   st.rounds=st.queue.length;
+  if(window.KNZG){KNZG.begin();KNZG.setNext(function(){st.busy=false;st.open=[];st.idx++;if(st.idx>=st.queue.length){finish()}else{renderRound()}})}
   startCard.classList.remove('on');endCard.classList.remove('on');
   document.querySelector('h1').style.opacity='.5';
   lightLamps(0);
@@ -221,6 +226,7 @@ document.getElementById('againBtn').addEventListener('click',function(){
 });
 buildScene();
 KNZQ.startCard(CFG);
+if(window.KNZG){KNZG.attach({keepLine:true,st:st,CFG:CFG,chips:function(){return document.getElementById('strips')},count:function(){return st.rounds},idx:function(){return st.idx}});KNZG.inject();}
 window.KNZ_MEM={st:st,CFG:CFG,start:start,tap:tap};
 })();
 </script>

@@ -11,7 +11,7 @@ html,body{height:100%;overflow:hidden}
 body{font-family:Q,"Noto Naskh Arabic",serif;color:#f4e7c8;position:fixed;inset:0;background:#070a16}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 42%,rgba(0,0,0,0) 40%,rgba(4,6,14,.30) 78%,rgba(3,4,10,.55) 100%)}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:22px 18px 18px;pointer-events:none}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:36px 18px 18px;pointer-events:none}
 .ui>*{pointer-events:auto}
 .brand{font-family:"Segoe UI",Tahoma,sans-serif;font-size:10.5px;letter-spacing:4px;color:rgba(232,201,138,.75)}
 h1{font-size:31px;color:#ffeec4;margin-top:6px;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 26px rgba(255,190,100,.28);transition:opacity .4s}
@@ -47,11 +47,23 @@ select,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px s
 .srow{font-family:Q,serif;font-size:14px;padding:10px 6px;border-radius:10px;border:1px solid rgba(120,84,40,.4);background:rgba(246,228,186,.92);color:#2b1c0a}
 .srow.sel{background:#e0b566;color:#241605}
 #surahClose{margin-top:10px;padding:12px;border-radius:12px;border:0;background:linear-gradient(180deg,#ffecb8,#e6c274);color:#2a1a06;font-size:16px}
+#bar{position:fixed;top:0;left:0;right:0;height:28px;display:none;align-items:center;justify-content:space-between;padding:0 16px;font-family:"Segoe UI",Tahoma,sans-serif;font-size:12px;letter-spacing:.3px;color:rgba(246,229,200,.92);background:linear-gradient(180deg,rgba(6,8,16,.62),rgba(6,8,16,0));z-index:40;pointer-events:none}
+#bar.on{display:flex}
+#bar .l{color:#ffe2a8}
+#bar b{color:#fff0c8}
+#bar .t{color:#ffd88a;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.seg button{flex:1;font-family:inherit;font-size:13.5px;padding:9px 4px;border-radius:10px;border:1px solid rgba(120,84,40,.45);background:rgba(246,228,186,.92);color:#2b1c0a}
+.seg button.sel{background:linear-gradient(180deg,#ffecb8,#e0b45c);box-shadow:inset 0 0 0 1px rgba(255,224,160,.85)}
+#lastRec{font-family:"Segoe UI",Tahoma,sans-serif;font-size:11px;line-height:1.7;color:rgba(240,214,166,.82);margin-top:9px;min-height:14px}
+#endStats{font-family:"Segoe UI",Tahoma,sans-serif;font-size:12.5px;line-height:1.95;color:#e8d6b4;margin-top:2px}
+.strip.miss{background:linear-gradient(180deg,#ffd9a0,#e8b46a);box-shadow:0 0 18px rgba(255,190,110,.7)}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div class="veil"></div>
+<div id="bar"><span class="l" id="bLeft">٠</span><span id="bMid">١/٤</span><span class="t" id="bRight"></span></div>
 <div class="ui">
   <div class="brand">أدوات معلم القرآن</div>
   <h1>الناسخ</h1>
@@ -65,6 +77,9 @@ select,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px s
 <div class="card on" id="startCard">
   <div class="slab">
     <p>آية ناقصة كلمة. اقرئيها واختاري الكلمة اللي تكمّلها.</p>
+    <div class="seg" id="segDiff"><button type="button" data-d="easy" class="sel">سهل</button><button type="button" data-d="med">متوسط</button><button type="button" data-d="hard">صعب</button></div>
+    <div class="seg" id="segMode"><button type="button" data-m="solo" class="sel">فردي</button><button type="button" data-m="team">فرق</button></div>
+    <div id="lastRec"></div>
     <div class="row">
       <button type="button" id="surahBtn">سورة الضحى</button>
       <select id="selRounds"><option value="2">جولتين</option><option value="3" selected>٣ جولات</option><option value="4">٤ جولات</option></select>
@@ -81,6 +96,7 @@ select,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px s
   <div class="slab">
     <h2>تم النسخ</h2>
     <p id="endLine"></p>
+    <div id="endStats"></div>
     <button class="btn" id="againBtn">من جديد</button>
   </div>
 </div>
@@ -164,20 +180,22 @@ function renderQ(){
   var d=document.createElement('div');d.textContent=q.body;bk.appendChild(d);
   requestAnimationFrame(function(){d.classList.add('on');fitBook(d)});
   syncBsm();
-  KNZQ.shuffle(q.opts.concat([q.word])).forEach(function(w){
+  KNZQ.shuffle(q.opts.slice(0,Math.max(1,DIFF[G.diff].n-1)).concat([q.word])).forEach(function(w){
     var b=document.createElement('div');b.className='strip';b.textContent=w;
     b.addEventListener('click',function(){tap(w,b)});
     chipsEl.appendChild(b);
   });
+  barUpdate();startTimer();
 }
 function tap(w,el){
   if(!st.running||st.busy)return;
   var q=st.q[st.qi];if(!q)return;
   if(w===q.word){
-    st.busy=true;el.classList.add('ok');doFlash();st.done++;
+    st.busy=true;el.classList.add('ok');doFlash();st.done++;G.correct++;
+    if(G.mode==='team'){G.teams[curTeam()]++}else{G.pts++}
     var bk=document.getElementById('book');
     if(bk&&bk.firstChild){bk.firstChild.textContent=q.body.replace('\u2026\u2026\u2026',q.word);bk.firstChild.classList.add('on')}
-    setTimeout(function(){st.busy=false;st.qi++;paintDots();renderQ()},760);
+    setTimeout(function(){st.busy=false;advance()},760);
   }else{
     el.classList.add('bad');setTimeout(function(){el.classList.remove('bad')},340);
   }
@@ -187,14 +205,80 @@ function paintDots(){
   dotsEl.innerHTML=p;
 }
 function finish(){
+  clearInterval(G.timer);barUpdate();setTimeout(function(){barShow(false)},420);
   st.running=false;chipsEl.innerHTML='';
   document.getElementById('ask').textContent='';
   document.getElementById('book').innerHTML='';
-  document.getElementById('endLine').textContent='نسختِ '+KNZQ.arNum(st.done)+' آية · '+KNZQ.shortName(KNZQ.SURAH_NAMES[CFG.surah]||'');
+  var secs=Math.max(0,Math.round((Date.now()-G.t0)/1000));
+  var mm=Math.floor(secs/60),ss=secs%60;
+  var tm=KNZQ.arNum(mm)+':'+(ss<10?'٠':'')+KNZQ.arNum(ss);
+  var stat='';
+  if(G.mode==='team'){
+    var a=G.teams[0],b2=G.teams[1];
+    document.getElementById('endLine').textContent='فريق أ '+KNZQ.arNum(a)+' · فريق ب '+KNZQ.arNum(b2);
+    stat=(a===b2?'تعادل':(a>b2?'فريق أ كسب':'فريق ب كسب'))+'<br>الوقت: '+tm;
+  }else{
+    document.getElementById('endLine').textContent='النقاط: '+KNZQ.arNum(G.pts);
+    stat='الصح: '+KNZQ.arNum(G.correct)+' من '+KNZQ.arNum(st.q.length)+'<br>الوقت: '+tm;
+  }
+  document.getElementById('endStats').innerHTML=stat;
+  saveRec();paintLast();
   endCard.classList.add('on');
+}
+var G={diff:'easy',mode:'solo',pts:0,correct:0,teams:[0,0],t0:0,timer:null,left:0};
+var DIFF={easy:{n:3,sec:0},med:{n:4,sec:20},hard:{n:4,sec:12}};
+function curTeam(){return G.mode==='team'?(st.qi%2):0}
+function barShow(on){var b=document.getElementById('bar');if(b)b.classList.toggle('on',!!on)}
+function barUpdate(){
+  var L=document.getElementById('bLeft'),M=document.getElementById('bMid'),R=document.getElementById('bRight');
+  if(!L)return;
+  if(G.mode==='team'){var c=curTeam();
+    L.innerHTML=(c===0?'<b>أ '+KNZQ.arNum(G.teams[0])+'</b>':'أ '+KNZQ.arNum(G.teams[0]))+' · '+(c===1?'<b>ب '+KNZQ.arNum(G.teams[1])+'</b>':'ب '+KNZQ.arNum(G.teams[1]));
+  }else{L.textContent=KNZQ.arNum(G.pts)+' نقطة';}
+  M.textContent=KNZQ.arNum(Math.min(st.qi+1,st.q.length||1))+'/'+KNZQ.arNum(st.q.length||0);
+  R.textContent=DIFF[G.diff].sec?KNZQ.arNum(Math.max(G.left,0)):'';
+}
+function startTimer(){
+  clearInterval(G.timer);
+  var sec=DIFF[G.diff].sec;G.left=sec;
+  if(!sec){barUpdate();return}
+  barUpdate();
+  G.timer=setInterval(function(){
+    if(!st.running){clearInterval(G.timer);return}
+    G.left--;
+    if(G.left<=0){G.left=0;clearInterval(G.timer);barUpdate();timeUp();return}
+    barUpdate();
+  },1000);
+}
+function timeUp(){
+  if(!st.running||st.busy)return;
+  st.busy=true;
+  var q=st.q[st.qi],els=[].slice.call(chipsEl.children);
+  if(q)for(var i=0;i<els.length;i++){if(els[i].textContent===q.word)els[i].classList.add('miss')}
+  setTimeout(function(){st.busy=false;advance()},860);
+}
+function advance(){
+  st.qi++;
+  if(st.qi>=st.q.length){finish();return}
+  paintDots();renderQ();
+}
+function saveRec(){
+  try{
+    var k='knz.results',arr=JSON.parse(localStorage.getItem(k)||'[]');
+    arr.unshift({d:Date.now(),s:String(CFG.surah),p:G.pts,c:G.correct,n:st.q.length,m:G.mode,t:G.teams.slice(),sec:Math.round((Date.now()-G.t0)/1000)});
+    localStorage.setItem(k,JSON.stringify(arr.slice(0,5)));
+  }catch(e){}
+}
+function paintLast(){
+  var el=document.getElementById('lastRec');if(!el)return;
+  var arr=[];try{arr=JSON.parse(localStorage.getItem('knz.results')||'[]')}catch(e){}
+  if(!arr.length){el.textContent='';return}
+  var r=arr[0],d=new Date(r.d);
+  el.textContent='آخر نتيجة: '+KNZQ.arNum(r.c)+' من '+KNZQ.arNum(r.n)+' · '+KNZQ.shortName(KNZQ.SURAH_NAMES[r.s]||'')+' · '+(r.m==='team'?'فرق':'فردي')+' · '+KNZQ.arNum(d.getDate())+'/'+KNZQ.arNum(d.getMonth()+1);
 }
 function start(){
   CFG.rounds=parseInt((document.getElementById('selRounds')||{}).value,10)||4;
+  if(G.mode==='team'&&CFG.rounds%2)CFG.rounds=CFG.rounds+1;
   CFG.from=parseInt(document.getElementById('selFrom').value,10)||1;
   CFG.to=parseInt(document.getElementById('selTo').value,10)||(KNZQ.AYAT[CFG.surah]||[]).length;
   if(CFG.to<CFG.from)CFG.to=CFG.from;
@@ -203,15 +287,30 @@ function start(){
   var used={};while(st.q.length<CFG.rounds&&guard++<80){var no=pickAyah(used);if(!no)break;var q=buildQ(no);if(q){used[no]=1;st.q.push(q)}}
   if(!st.q.length){KNZQ.toast('مش لاقي آيات في المدى ده');return}
   st.running=true;st.rounds=st.q.length;
+  G.pts=0;G.correct=0;G.teams=[0,0];G.t0=Date.now();barShow(true);barUpdate();
   startCard.classList.remove('on');endCard.classList.remove('on');
   document.querySelector('h1').style.opacity='.5';
   paintDots();renderQ();
 }
 CFG.onChange=function(){if(st.running){start()}else{syncBsm()}};
+
+[].forEach.call(document.querySelectorAll('#segDiff button'),function(b){
+  b.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('#segDiff button'),function(x){x.classList.remove('sel')});
+    b.classList.add('sel');G.diff=b.getAttribute('data-d');
+  });
+});
+[].forEach.call(document.querySelectorAll('#segMode button'),function(b){
+  b.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('#segMode button'),function(x){x.classList.remove('sel')});
+    b.classList.add('sel');G.mode=b.getAttribute('data-m');
+  });
+});
+paintLast();
 document.getElementById('startBtn').addEventListener('click',start);
 document.getElementById('againBtn').addEventListener('click',function(){
   endCard.classList.remove('on');startCard.classList.add('on');
-  document.querySelector('h1').style.opacity='1';
+  document.querySelector('h1').style.opacity='1';barShow(false);paintLast();
 });
 buildScene();
 KNZQ.startCard(CFG);

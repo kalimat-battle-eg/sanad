@@ -90,6 +90,7 @@ select,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px s
 <script src="3d.min.js"></script>
 <script src="knz3d.js"></script>
 <script src="knzq.js"></script>
+<script src="knzg.js"></script>
 <script>
 (function(){
 var CFG={surah:'93',from:1,to:4,rounds:3,startLabel:'ابدئي'};
@@ -175,6 +176,7 @@ function renderQ(){
   var q=st.q[st.qi];
   if(!q){finish();return}
   chipsEl.innerHTML='';
+  if(window.KNZG)KNZG.trimOpts(q);
   document.getElementById('ask').textContent='دوسي على الكلمة اللي مش من الآية';
   var bk=document.getElementById('book');bk.innerHTML='';
   var d=document.createElement('div');d.textContent=q.body;bk.appendChild(d);
@@ -185,12 +187,13 @@ function renderQ(){
     b.addEventListener('click',function(){tap(w,b)});
     chipsEl.appendChild(b);
   });
+  if(window.KNZG)KNZG.afterRender(q.odd);
 }
 function tap(w,el){
   if(!st.running||st.busy)return;
   var q=st.q[st.qi];if(!q)return;
   if(w===q.odd){
-    st.busy=true;el.classList.add('ok');doFlash();st.done++;
+    st.busy=true;el.classList.add('ok');doFlash();st.done++;if(window.KNZG)KNZG.hit();
     setTimeout(function(){st.busy=false;st.qi++;paintDots();renderQ()},640);
   }else{
     el.classList.add('bad');setTimeout(function(){el.classList.remove('bad')},340);
@@ -205,10 +208,12 @@ function finish(){
   document.getElementById('ask').textContent='';
   document.getElementById('book').innerHTML='';
   document.getElementById('endLine').textContent='عرفتِ '+KNZQ.arNum(st.done)+' كلمة غريبة · '+KNZQ.shortName(KNZQ.SURAH_NAMES[CFG.surah]||'');
+  if(window.KNZG)KNZG.end((st.q&&st.q.length)||0);
   endCard.classList.add('on');
 }
 function start(){
   CFG.rounds=parseInt((document.getElementById('selRounds')||{}).value,10)||4;
+  if(window.KNZG)KNZG.preStart(CFG);
   CFG.from=parseInt(document.getElementById('selFrom').value,10)||1;
   CFG.to=parseInt(document.getElementById('selTo').value,10)||(KNZQ.AYAT[CFG.surah]||[]).length;
   if(CFG.to<CFG.from)CFG.to=CFG.from;
@@ -217,6 +222,7 @@ function start(){
   var used={};while(st.q.length<CFG.rounds&&guard++<80){var no=pickAyah(used);if(!no)break;var q=buildQ(no);if(q){used[no]=1;st.q.push(q)}}
   if(!st.q.length){KNZQ.toast('مش لاقي آيات في المدى ده');return}
   st.running=true;st.rounds=st.q.length;
+  if(window.KNZG){KNZG.begin();KNZG.setNext(function(){st.busy=false;st.qi++;paintDots();renderQ()})}
   startCard.classList.remove('on');endCard.classList.remove('on');
   document.querySelector('h1').style.opacity='.5';
   paintDots();renderQ();
@@ -230,6 +236,7 @@ document.getElementById('againBtn').addEventListener('click',function(){
 buildScene();
 makeWheel();
 KNZQ.startCard(CFG);
+if(window.KNZG){KNZG.attach({st:st,CFG:CFG,chips:function(){return chipsEl}});KNZG.inject();}
 window.KNZ_WHEEL={st:st,CFG:CFG,start:start,tap:tap};
 
 
