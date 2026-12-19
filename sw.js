@@ -1,6 +1,6 @@
-var C='sanad-v63';
+var C='sanad-v64-knz-3d-cards';
 var FILES=['./','index.html','app.html','manifest.webmanifest','logo.svg','1-app.1fa7793b.css','2-app.0a4889b0.js','3-icon-192.png','4-icon-512.png','5-icon-maskable-512.png','6-apple-touch-icon.png','polish.css','polish.js','help.js','extras.css','extras.js','quran.js','payfix.js','join.html','turn.json',
-'3d.min.js','knz3d.js','knzq.js','knzg.js','knz-quran.woff2','knz-games.html','knz.html','knz-tajweed.html','knz-rihla.html','knz-memory.html','knz-order.html','knz-expert.html','knz-mut.html','knz-nasikh.html','knz-race.html','knz-tower.html','knz-wheel.html','knz-world.html','knz-letters.html'];
+'3d.min.js','knz3d.js','knzq.js','knzg.js','knz-quran.woff2','knz-games.html','knz.html','knz-tajweed.html','knz-rihla.html','knz-memory.html','knz-order.html','knz-expert.html','knz-mut.html','knz-nasikh.html','knz-race.html','knz-tower.html','knz-wheel.html','knz-world.html','knz-letters.html','img/g-chest.png','img/g-lens.png','img/g-compass.png','img/g-cards.png','img/g-order.png','img/g-scales.png','img/g-mut.png','img/g-pen.png','img/g-flag.png','img/g-tower.png','img/g-wheel.png','img/g-letters.png','img/g-world.png'];
 var QURAN=[];
 (function(){for(var i=1;i<=114;i++)QURAN.push('quran/'+('00'+i).slice(-3)+'.json')})();
 function addOne(c,u){return c.add(new Request(u,{cache:'reload'})).catch(function(){return c.add(new Request(u)).catch(function(){})})}
