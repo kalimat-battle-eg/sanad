@@ -11,19 +11,19 @@ body{font-family:Q,"Noto Naskh Arabic",serif;color:#f4e7c8;position:fixed;inset:
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .veil{position:fixed;inset:0;pointer-events:none;
  background:radial-gradient(120% 80% at 50% 42%,rgba(0,0,0,0) 40%,rgba(4,6,14,.30) 78%,rgba(3,4,10,.55) 100%)}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:22px 18px 18px;pointer-events:none}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:30px 12px 6px;pointer-events:none;gap:5px}
 .ui>*{pointer-events:auto}
 .brand{font-family:"Segoe UI",Tahoma,sans-serif;font-size:10.5px;letter-spacing:4px;color:rgba(232,201,138,.75)}
-h1{margin-top:7px;font-size:30px;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,.5),0 10px 30px rgba(255,190,90,.28)}
-.bsmline{position:absolute;left:50%;transform:translateX(-50%);top:26%;width:100%;max-width:330px;text-align:center;opacity:0;transition:opacity .5s}
+h1{margin-top:2px;font-size:23px;line-height:1.25;flex:0 0 auto;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,.5),0 10px 30px rgba(255,190,90,.28)}
+.bsmline{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:340px;text-align:center;opacity:0;transition:opacity .5s;flex:0 0 auto}
 .bsmline.on{opacity:1}
 .bsmline span{font-size:14px;color:#f0dcb0;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .bsmline i{display:block;width:74px;height:1px;margin:7px auto 0;background:linear-gradient(90deg,rgba(232,201,138,0),rgba(232,201,138,.85),rgba(232,201,138,0))}
-.plate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;max-width:212px;text-align:center;padding:0}
-.ayah{margin-top:8px;font-size:28px;line-height:1.95;color:#fff8e6;text-shadow:0 0 4px rgba(24,10,0,.9),0 2px 6px rgba(20,8,0,.75),0 0 22px rgba(255,196,110,.28)}
+.plate{position:relative;left:auto;top:auto;transform:none;flex:1 1 auto;min-height:0;width:100%;max-width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;text-align:center;padding:2px 4px}
+.ayah{margin-top:0;font-size:28px;line-height:1.85;max-width:100%;word-break:break-word;color:#fff8e6;text-shadow:0 0 4px rgba(24,10,0,.9),0 2px 6px rgba(20,8,0,.75),0 0 22px rgba(255,196,110,.28)}
 .ayah .w{display:inline-block;padding:2px 5px;border-radius:8px;transition:color .25s,box-shadow .25s}
 .ayah .w.hit{color:#ffe6a8;box-shadow:inset 0 -2px 0 rgba(240,200,110,.85)}
-.choices{position:absolute;left:0;right:0;bottom:96px;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px;max-width:360px;margin:0 auto}
+.choices{position:relative;left:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;max-width:420px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;margin:0 auto}
 .pick{position:relative;padding:13px 6px;text-align:center;font-size:19.5px;color:#2a1c08;cursor:pointer;
  background:linear-gradient(165deg,#f6e3b4,#d8b878 62%,#b8945a);border-radius:12px;
  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,250,225,.85),0 0 0 1px rgba(120,86,36,.45);
@@ -37,7 +37,8 @@ h1{margin-top:7px;font-size:30px;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,
 .hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);white-space:nowrap;font-family:"Segoe UI",Tahoma,sans-serif;
  font-size:12px;color:#f2e3c2;background:rgba(14,10,20,.55);border:1px solid rgba(232,201,138,.22);
  padding:8px 16px;border-radius:999px}
-.dots{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:10px}
+.statusRow{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;min-height:22px;width:100%;max-width:420px}
+.dots{position:static;left:auto;bottom:auto;transform:none;display:flex;gap:9px}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(240,210,150,.22)}
 .dots i.on{background:#f0cf8a;box-shadow:0 0 12px rgba(240,207,138,.75)}
 .won{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
@@ -63,7 +64,7 @@ h1{margin-top:7px;font-size:30px;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,
 .surahList{overflow-y:auto;display:flex;flex-direction:column;gap:5px}
 .srow{font-family:inherit;font-size:13.5px;text-align:right;padding:9px 12px;border-radius:9px;background:rgba(44,32,20,.9);border:1px solid rgba(201,167,106,.22);color:#ffe9c2}
 .srow.sel{border-color:#f2dc8c;background:rgba(96,70,30,.9)}
-.say{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-family:"Segoe UI",Tahoma,sans-serif;font-size:12.5px;color:#ffe9bd;background:rgba(14,10,20,.6);border:1px solid rgba(232,201,138,.28);padding:8px 16px;border-radius:999px}
+.say{position:static;left:auto;bottom:auto;transform:none;font-family:"Segoe UI",Tahoma,sans-serif;font-size:12px;white-space:nowrap;color:#ffe9bd;background:rgba(14,10,20,.6);border:1px solid rgba(232,201,138,.28);padding:8px 16px;border-radius:999px}
 </style></head>
 <body>
 <canvas id="gl"></canvas>
@@ -74,7 +75,6 @@ h1{margin-top:7px;font-size:30px;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,
   <div class="bsmline" id="bsmline"><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span><i></i></div>
   <div class="plate" id="plate"><div class="ayah" id="ayah"></div></div>
   <div class="choices" id="choices" style="display:none"></div>
-  <div class="say" id="say" style="display:none"></div>
   <div class="card on" id="startCard">
     <div class="slab">
       <h2>كنز الآيات</h2>
@@ -98,18 +98,20 @@ h1{margin-top:7px;font-size:30px;color:#ffedc2;text-shadow:0 2px 0 rgba(70,40,8,
     </div>
   </div>
   <div class="sheet" id="surahSheet"><div class="sheetCard"><div class="surahList" id="surahList"></div><button class="btn" id="surahClose">إغلاق</button></div></div>
-  <div class="dots" id="dots"></div>
+  <div class="statusRow"><div class="say" id="say" style="display:none"></div><div class="dots" id="dots"></div></div>
 </div>
-<script src="3d.min.js"></script>
+<script defer src="3d.min.js"></script>
 <script src="knzg.js"></script>
 <script>
 (function(){
 var W=window.innerWidth,H=window.innerHeight;
 var cv=document.getElementById('gl');
 var renderer=null,scene,cam,doorGrp,doorSlab,lightL,lightR,moon,dust,dunes=[];
+function initGL(){
+if(!window.THREE)return;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){renderer=null}
 if(renderer){
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,(W<420?1.3:1.6)));
   renderer.setSize(W,H,false);
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x070a16);
@@ -236,22 +238,22 @@ if(renderer){
   scene.add(dust);
   window.addEventListener('resize',resize);
   resize();animate();
+  if(paused){try{renderer.render(scene,cam)}catch(e){}}
+}
 }
 function resize(){
   W=window.innerWidth;H=window.innerHeight;
   if(!renderer)return;
   renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();placePlate();
 }
-function placePlate(){
-  var pl=document.getElementById('plate');
-  if(!renderer){pl.style.top='46%';return}
-  cam.updateMatrixWorld();
-  var v=new THREE.Vector3(0,0.16,0.24).applyMatrix4(doorGrp.matrixWorld).project(cam);
-  pl.style.left=((v.x*0.5+0.5)*W)+'px';pl.style.top=((-v.y*0.5+0.5)*H)+'px';
-}
-var T0=performance.now();
-function animate(){
+function placePlate(){/* اللayout بقى عمود واحد في الـflow، مفيش تموضع مطلق للآية */}
+var T0=performance.now(),paused=false,lastFrame=0,FRAME_MIN=1000/30;
+function animate(ts){
   requestAnimationFrame(animate);
+  if(paused||document.hidden)return;
+  ts=ts||performance.now();
+  if(ts-lastFrame<FRAME_MIN)return;
+  lastFrame=ts;
   var t=(performance.now()-T0)/1000;
   if(!renderer)return;
   if(lightL){lightL.light.intensity=1.35+Math.sin(t*7.3)*0.22+Math.sin(t*13.1)*0.10;
@@ -261,7 +263,7 @@ function animate(){
   if(dust){dust.rotation.y=t*0.03;dust.position.y=Math.sin(t*0.5)*0.05}
   cam.position.x=Math.sin(t*0.16)*0.12;cam.position.y=1.05+Math.sin(t*0.21)*0.05;cam.lookAt(0,-0.05,0);
   if(doorGrp&&typeof st!=='undefined'&&st&&st.open>0){doorSlab.position.y=-3.05*st.open;doorSlab.position.z=-0.17-0.10*st.open;doorSlab.userData.seam.material.opacity=st.open*0.62;doorSlab.visible=st.open<0.98}
-  renderer.render(scene,cam);placePlate();
+  renderer.render(scene,cam);
 }
 
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -421,6 +423,28 @@ function toast(msg){var d=document.getElementById('__toast');
   if(!d){d=document.createElement('div');d.id='__toast';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9999;max-width:86%;padding:11px 16px;border-radius:12px;font-family:inherit;font-size:13.5px;line-height:1.7;text-align:center;color:#2a1c0c;background:linear-gradient(180deg,#f7e4ae,#e6c879);border:1px solid rgba(120,84,40,.55);box-shadow:0 10px 24px rgba(30,18,6,.45);opacity:0;transition:opacity .25s;pointer-events:none';document.body.appendChild(d)}
   d.textContent=msg;d.style.opacity='1';clearTimeout(d._t);d._t=setTimeout(function(){d.style.opacity='0'},3800)}
 
+/* ---------- تشغيل المشهد بعد ما اللعبة تبقى جاهزة، وتوقيفه أثناء اللعب ---------- */
+var glQueued=false;
+function startGL(){
+  if(glQueued)return;glQueued=true;
+  var tries=0;
+  (function attempt(){
+    if(window.THREE){try{initGL()}catch(e){}return}
+    if(++tries<60)setTimeout(attempt,150);
+  })();
+}
+function fitAyah(){
+  var pl=document.getElementById('plate');
+  if(!ayahEl||!pl)return;
+  var avail=pl.clientHeight-2;
+  if(avail<=0)return;
+  var size=30;
+  ayahEl.style.fontSize=size+'px';
+  while(ayahEl.scrollHeight>avail&&size>13){size--;ayahEl.style.fontSize=size+'px'}
+}
+window.addEventListener('resize',function(){fitAyah()});
+window.addEventListener('orientationchange',function(){setTimeout(fitAyah,180)});
+
 /* ---------- game ---------- */
 var FB112=["بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ","ٱللَّهُ ٱلصَّمَدُ","لَمْ يَلِدْ وَلَمْ يُولَدْ","وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ"];
 var AYAT={};
@@ -439,6 +463,7 @@ function paintAyah(round,upTo){
     var s=document.createElement('span');s.className='w'+(i<upTo?' hit':'');s.textContent=w;
     ayahEl.appendChild(s);ayahEl.appendChild(document.createTextNode(' '));
   });
+  fitAyah();
 }
 function paintDots(){
   var p='';for(var i=0;i<CFG.locks;i++)p+='<i class="'+(i<st.lockLit?'on':'')+'"></i>';
@@ -491,13 +516,14 @@ function tap(i,el){
   }
 }
 function finish(){
-  st.running=false;st.arrived=true;
+  st.running=false;st.arrived=true;paused=false;
   var t0=performance.now();
   (function step(){
     var k=Math.min(1,(performance.now()-t0)/1100);
     st.open=k*k*(3-2*k);
     if(k<1)requestAnimationFrame(step);
     else{
+      setTimeout(function(){paused=true},120);
       choicesEl.style.display='none';sayEl.style.display='none';bsmLine.classList.remove('on');
       dotsEl.style.display="none";
       if(window.KNZG)KNZG.end(null);
@@ -516,6 +542,7 @@ function start(){
   CFG.locks=st.queue.length;
   st.lockLit=0;st.idx=0;st.right=0;st.busy=false;st.running=true;st.arrived=false;st.open=0;
   if(window.KNZG){KNZG.begin();KNZG.setNext(function(){st.busy=false;if(st.lockLit>=CFG.locks){finish();return}st.idx++;renderRound()})}
+  paused=true;
   if(renderer){doorGrp.position.z=0;doorSlab.rotation.y=0;doorSlab.userData.seam.material.opacity=0}
   startCard.classList.remove('on');endCard.classList.remove('on');
   document.querySelector('h1').style.opacity='.55';
@@ -568,6 +595,7 @@ document.getElementById('startBtn').addEventListener('click',start);
 document.getElementById('againBtn').addEventListener('click',function(){
   endCard.classList.remove('on');startCard.classList.add('on');
   document.querySelector('h1').style.opacity='1';
+  paused=true;
   if(renderer){st.open=0;doorSlab.position.y=0;doorSlab.position.z=-0.17;doorSlab.userData.seam.material.opacity=0}
 });
 window.addEventListener('unhandledrejection',function(e){try{e.preventDefault()}catch(_){}try{toast('مش قادر أجيب السورة، جرّبي تاني')}catch(_){}});
@@ -575,8 +603,10 @@ ensureSurah(CFG.surah).then(function(a){
   CFG.to=Math.min(4,a.length);fillRange();
   if(SURAH_NAMES[CFG.surah])surahBtn.textContent=shortName(SURAH_NAMES[CFG.surah]);
   startBtn.disabled=false;startBtn.textContent='افتحي الخزنة';
+  setTimeout(startGL,60);
 }).catch(function(){startBtn.textContent='مش قادر أجهّز';toast('مش قادر أجيب السورة، جرّبي تاني')});
-paintDots();
+paintDots();fitAyah();
+document.addEventListener('pointerdown',startGL,{once:true,passive:true});
 window.KNZQ={arNum:arNum,shortName:shortName,SURAH_NAMES:SURAH_NAMES};
 if(window.KNZG){KNZG.attach({keepLine:true,st:st,CFG:CFG,chips:function(){return choicesEl},count:function(){return CFG.locks},idx:function(){return st.lockLit}});KNZG.inject();}
 window.KNZ3D={st:st,CFG:CFG,start:start,tap:tap,ready:!!renderer,AYAT:AYAT};

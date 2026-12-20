@@ -1,12 +1,98 @@
 /* KNZ3D — المشهد المشترك لكل ألعاب القرآن (سماء، قمر، رمل، مشاعل) */
 window.KNZ3D=(function(){
+var LAST=null;
+/* ===== إصلاح العرض: عمود واحد (آية فوق / إجابات تحت) + ضغط الخط لو الكلام طويل ===== */
+var UI_CSS=[
+'.ui{padding-top:30px!important}',
+'#knzStage{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:96px 12px 8px;pointer-events:none;z-index:6}',
+'#knzStage>*{pointer-events:auto}',
+'#book{order:1;position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;flex:1 1 auto;min-height:0;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:2px 4px}',
+'#book div{max-width:100%!important}',
+'#track{order:2;position:static!important;flex:0 0 auto;width:100%!important;max-width:430px;margin:0 auto!important}',
+'#chips,#strips{order:3;position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;flex:0 0 auto;width:100%!important;max-width:430px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 auto!important;padding:0 2px!important;gap:8px}',
+'#chips.knz-tight .strip,#strips.knz-tight .strip{font-size:15px!important;min-height:42px!important;padding:6px 4px!important}',
+'.dots{order:4;position:static!important;left:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto;margin:2px auto 0!important}',
+'.card{z-index:30!important}',
+'#surahSheet{z-index:40!important}'
+].join('\n');
+function injectUI(){
+  if(document.getElementById('knzUiFix'))return;
+  var st=document.createElement('style');st.id='knzUiFix';st.textContent=UI_CSS;
+  (document.head||document.documentElement).appendChild(st);
+}
+function stageTop(){
+  var ui=document.querySelector('.ui');
+  if(!ui)return 96;
+  var last=ui.lastElementChild||ui;
+  var b=last.getBoundingClientRect().bottom;
+  if(!b)return 96;
+  return Math.max(34,Math.round(b)+6);
+}
+function buildStage(){
+  var book=document.getElementById('book'),
+      chips=document.getElementById('chips')||document.getElementById('strips'),
+      dots=document.querySelector('.dots'),
+      track=document.getElementById('track');
+  if(!book&&!chips)return null;
+  var st=document.getElementById('knzStage');
+  if(!st){
+    st=document.createElement('div');st.id='knzStage';
+    document.body.appendChild(st);
+    [book,track,chips,dots].forEach(function(el){if(el)st.appendChild(el)});
+  }
+  st.style.paddingTop=stageTop()+'px';
+  return st;
+}
+function fitBook(){
+  var b=document.getElementById('book');if(!b)return;
+  var kids=[].slice.call(b.children);if(!kids.length)return;
+  var avail=b.clientHeight-2;if(avail<=0)return;
+  var size=16,n=0;
+  for(var i=0;i<kids.length;i++)kids[i].style.fontSize=size+'px';
+  while(b.scrollHeight>avail&&size>11&&n++<14){size--;for(var j=0;j<kids.length;j++)kids[j].style.fontSize=size+'px'}
+}
+function tighten(){
+  var c=document.getElementById('chips')||document.getElementById('strips');
+  if(!c)return;
+  c.classList.toggle('knz-tight',c.scrollHeight>c.clientHeight+2);
+}
+function relayout(){buildStage();fitBook();tighten()}
+function wireUI(){
+  injectUI();
+  relayout();
+  var book=document.getElementById('book');
+  var chips=document.getElementById('chips')||document.getElementById('strips');
+  try{
+    var mo=new MutationObserver(function(){
+      requestAnimationFrame(function(){
+        fitBook();tighten();
+        if(chips&&LAST){
+          if(chips.children.length>0)LAST.freeze();
+          else if(!document.hidden)LAST.resume();
+        }
+      });
+    });
+    if(book)mo.observe(book,{childList:true,subtree:true,characterData:true});
+    if(chips)mo.observe(chips,{childList:true,subtree:true});
+  }catch(e){}
+  window.addEventListener('resize',function(){relayout()});
+  window.addEventListener('orientationchange',function(){setTimeout(relayout,220)});
+  setTimeout(relayout,600);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){relayout()});
+  document.addEventListener('visibilitychange',function(){
+    if(!LAST)return;
+    if(document.hidden)LAST.freeze();else if(!chips||chips.children.length===0)LAST.resume();
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireUI);else setTimeout(wireUI,0);
+
 function build(cv,opt){
   opt=opt||{};
   var W=window.innerWidth,H=window.innerHeight;
   var renderer=null,scene,cam,moon,dust,dunes=[],cbs=[],lightL,lightR;
   try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){renderer=null}
   if(!renderer)return null;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,(W<420?1.3:1.6)));
   renderer.setSize(W,H,false);
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x070a16);
@@ -79,9 +165,13 @@ function build(cv,opt){
     for(var i=0;i<cbs.length;i++)if(cbs[i].place)cbs[i].place();
   }
   window.addEventListener('resize',resize);
-  var T0=performance.now(),tweak=null;
-  function animate(){
+  var T0=performance.now(),tweak=null,frozen=false,lastFrame=0,FRAME_MIN=1000/30;
+  function animate(ts){
     requestAnimationFrame(animate);
+    if(frozen||document.hidden)return;
+    ts=ts||performance.now();
+    if(ts-lastFrame<FRAME_MIN)return;
+    lastFrame=ts;
     var t=(performance.now()-T0)/1000;
     if(lightL){lightL.light.intensity=1.35+Math.sin(t*7.3)*0.22+Math.sin(t*13.1)*0.10;
       lightL.flame.scale.setScalar(1+Math.sin(t*9)*0.16);
@@ -94,12 +184,17 @@ function build(cv,opt){
   }
   animate();
   var api={THREE:THREE,scene:scene,cam:cam,renderer:renderer,dunes:dunes,moon:moon,
+    freeze:function(){frozen=true},
+    resume:function(){if(frozen){frozen=false;lastFrame=0}},
+    frozen:function(){return frozen},
+    renderOnce:function(){try{renderer.render(scene,cam)}catch(e){}},
     add:function(o){cbs.push(o);if(o.place)o.place();return o},
     place:function(el,x,y,z){
       if(!el)return;cam.updateMatrixWorld();
       var v=new THREE.Vector3(x,y,z).project(cam);
       el.style.left=((v.x*0.5+0.5)*W)+'px';el.style.top=((-v.y*0.5+0.5)*H)+'px';
     }};
+  LAST=api;
   return api;
 }
 
